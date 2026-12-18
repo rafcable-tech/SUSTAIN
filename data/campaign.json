@@ -1,0 +1,535 @@
+{
+  "title": "Operation Long Reach",
+  "days": 14,
+  "cargo": {
+    "food": {
+      "name": "Rations",
+      "weight": 1,
+      "description": "Field ration pallets and drinking water for the battlegroup."
+    },
+    "ammo": {
+      "name": "Munitions",
+      "weight": 1,
+      "description": "Mixed ammunition consignments, from rifle rounds to tank ammunition."
+    },
+    "fuel": {
+      "name": "Fuel",
+      "weight": 1,
+      "description": "Bulk fuel loads for vehicles and generators."
+    },
+    "troops": {
+      "name": "Personnel",
+      "weight": 1,
+      "description": "Trained replacement teams travelling with their personal kit."
+    },
+    "spares": {
+      "name": "Spares",
+      "weight": 1,
+      "description": "Replacement assemblies and tools for field workshops."
+    },
+    "tank": {
+      "name": "Challenger 2",
+      "weight": 4,
+      "description": "A main battle tank released from overhaul for the armoured group."
+    },
+    "ifv": {
+      "name": "Warrior",
+      "weight": 3,
+      "description": "A tracked infantry fighting vehicle for the two heavier groups."
+    },
+    "scout": {
+      "name": "Jackal 2",
+      "weight": 2,
+      "description": "A light reconnaissance vehicle for the northern cavalry screen."
+    }
+  },
+  "modes": {
+    "road": {
+      "name": "Road",
+      "capacity": 24,
+      "count": 3
+    },
+    "rail": {
+      "name": "Rail",
+      "capacity": 42,
+      "count": 7
+    },
+    "sea": {
+      "name": "Sea",
+      "capacity": 42,
+      "count": 3
+    },
+    "air": {
+      "name": "Air",
+      "capacity": 4,
+      "count": 1
+    }
+  },
+  "nodes": {
+    "glasgow": {
+      "name": "Glasgow",
+      "kind": "factory",
+      "lon": -4.25,
+      "lat": 55.86,
+      "description": "Clyde workshops overhaul armour and assemble stores for the northern line. Rail freight leaves for Hull.",
+      "stock": {
+        "food": 21,
+        "ammo": 27,
+        "fuel": 24,
+        "troops": 9,
+        "spares": 9,
+        "tank": 3,
+        "ifv": 3,
+        "scout": 3
+      },
+      "production": {
+        "food": 9,
+        "ammo": 12,
+        "fuel": 10,
+        "troops": 4,
+        "spares": 4,
+        "tank": 1,
+        "ifv": 1,
+        "scout": 1
+      }
+    },
+    "bristol": {
+      "name": "Bristol",
+      "kind": "base",
+      "lon": -2.59,
+      "lat": 51.45,
+      "description": "Western training and supply base. Send reinforcements to either port or fly priority loads to Wrocław.",
+      "stock": {
+        "food": 15,
+        "ammo": 15,
+        "fuel": 9,
+        "troops": 6,
+        "spares": 3,
+        "ifv": 3
+      },
+      "production": {
+        "food": 7,
+        "ammo": 7,
+        "fuel": 4,
+        "troops": 3,
+        "spares": 2,
+        "ifv": 2
+      }
+    },
+    "hull": {
+      "name": "Hull",
+      "kind": "port",
+      "lon": -0.34,
+      "lat": 53.75,
+      "description": "Load for Hamburg here. Rotterdam offers a second crossing if the northern line is busy.",
+      "stock": {
+        "food": 14,
+        "ammo": 18,
+        "fuel": 16,
+        "troops": 6,
+        "spares": 6,
+        "tank": 2,
+        "ifv": 2,
+        "scout": 2
+      }
+    },
+    "dover": {
+      "name": "Dover",
+      "kind": "port",
+      "lon": 1.31,
+      "lat": 51.13,
+      "description": "Southern embarkation port. Ferries carry mixed loads east to Rotterdam.",
+      "stock": {
+        "food": 10,
+        "ammo": 10,
+        "fuel": 6,
+        "troops": 4,
+        "spares": 2,
+        "ifv": 2
+      }
+    },
+    "rotterdam": {
+      "name": "Rotterdam",
+      "kind": "port",
+      "lon": 4.47,
+      "lat": 51.92,
+      "description": "Transfer incoming consignments to the southern rail line through Kassel.",
+      "stock": {
+        "food": 5,
+        "ammo": 5,
+        "fuel": 3,
+        "troops": 2,
+        "spares": 1,
+        "ifv": 1
+      }
+    },
+    "hamburg": {
+      "name": "Hamburg",
+      "kind": "port",
+      "lon": 9.99,
+      "lat": 53.55,
+      "description": "Divide incoming stores between the northern coastal line and the Berlin junction.",
+      "stock": {
+        "food": 7,
+        "ammo": 9,
+        "fuel": 8,
+        "troops": 3,
+        "spares": 3,
+        "tank": 1,
+        "ifv": 1,
+        "scout": 1
+      }
+    },
+    "kassel": {
+      "name": "Kassel",
+      "kind": "depot",
+      "lon": 9.5,
+      "lat": 51.31,
+      "description": "Southern rail junction. Forward freight to Wrocław for distribution by road.",
+      "stock": {
+        "food": 5,
+        "ammo": 5,
+        "fuel": 3,
+        "troops": 2,
+        "spares": 1,
+        "ifv": 1
+      }
+    },
+    "berlin": {
+      "name": "Berlin",
+      "kind": "depot",
+      "lon": 13.4,
+      "lat": 52.52,
+      "description": "Central marshalling yard. Trains can serve Płock or reinforce the southern corridor.",
+      "stock": {
+        "food": 3,
+        "ammo": 5,
+        "fuel": 5,
+        "troops": 1,
+        "spares": 2,
+        "tank": 1,
+        "ifv": 1
+      }
+    },
+    "gdansk": {
+      "name": "Gdańsk",
+      "kind": "depot",
+      "lon": 18.64,
+      "lat": 54.35,
+      "description": "Northern railhead. Supply the cavalry at Suwałki or shift surplus south to Płock.",
+      "stock": {
+        "food": 8,
+        "ammo": 8,
+        "fuel": 6,
+        "troops": 4,
+        "spares": 2,
+        "scout": 2
+      }
+    },
+    "wroclaw": {
+      "name": "Wrocław",
+      "kind": "depot",
+      "lon": 17.03,
+      "lat": 51.11,
+      "description": "Southern railhead and air terminal serving Rzeszów. Can also reinforce the centre.",
+      "stock": {
+        "food": 10,
+        "ammo": 10,
+        "fuel": 6,
+        "troops": 4,
+        "spares": 2,
+        "ifv": 2
+      }
+    },
+    "plock": {
+      "name": "Płock",
+      "kind": "depot",
+      "lon": 19.7,
+      "lat": 52.55,
+      "description": "Central railhead and air terminal. Feed the armoured group at Siedlce or turn north to Suwałki.",
+      "stock": {
+        "food": 6,
+        "ammo": 10,
+        "fuel": 10,
+        "troops": 2,
+        "spares": 4,
+        "tank": 2,
+        "ifv": 2
+      }
+    },
+    "suwalki": {
+      "name": "Suwałki",
+      "kind": "front",
+      "lon": 22.93,
+      "lat": 54.11,
+      "description": "Light cavalry screen. Keep Jackal patrols moving and send fresh personnel from Gdańsk.",
+      "stock": {
+        "food": 4,
+        "ammo": 4,
+        "fuel": 3,
+        "troops": 2,
+        "spares": 1,
+        "scout": 1
+      },
+      "demand": {
+        "food": 4,
+        "ammo": 4,
+        "fuel": 3,
+        "troops": 2,
+        "spares": 1,
+        "scout": 1
+      },
+      "unit": "Kestrel • Light cavalry",
+      "symbol": "cavalry"
+    },
+    "siedlce": {
+      "name": "Siedlce",
+      "kind": "front",
+      "lon": 22.29,
+      "lat": 52.17,
+      "description": "Armoured group with Challenger 2 and Warrior vehicles. Its heavy loads leave little space on a single convoy.",
+      "stock": {
+        "food": 4,
+        "ammo": 8,
+        "fuel": 8,
+        "troops": 1,
+        "spares": 3,
+        "tank": 1,
+        "ifv": 1
+      },
+      "demand": {
+        "food": 3,
+        "ammo": 5,
+        "fuel": 5,
+        "troops": 1,
+        "spares": 2,
+        "tank": 1,
+        "ifv": 1
+      },
+      "unit": "Anvil • Armour",
+      "symbol": "armour"
+    },
+    "rzeszow": {
+      "name": "Rzeszów",
+      "kind": "front",
+      "lon": 22.0,
+      "lat": 50.04,
+      "description": "Armoured infantry holding the southern sector. Send rations, replacements and Warriors from Wrocław.",
+      "stock": {
+        "food": 10,
+        "ammo": 10,
+        "fuel": 6,
+        "troops": 4,
+        "spares": 2,
+        "ifv": 2
+      },
+      "demand": {
+        "food": 5,
+        "ammo": 5,
+        "fuel": 3,
+        "troops": 2,
+        "spares": 1,
+        "ifv": 1
+      },
+      "unit": "Lantern • Infantry",
+      "symbol": "infantry"
+    }
+  },
+  "links": [
+    {
+      "a": "glasgow",
+      "b": "hull",
+      "mode": "rail",
+      "hours": 9
+    },
+    {
+      "a": "bristol",
+      "b": "dover",
+      "mode": "rail",
+      "hours": 7
+    },
+    {
+      "a": "bristol",
+      "b": "hull",
+      "mode": "rail",
+      "hours": 10,
+      "alternate": true
+    },
+    {
+      "a": "hull",
+      "b": "hamburg",
+      "mode": "sea",
+      "hours": 18
+    },
+    {
+      "a": "hull",
+      "b": "rotterdam",
+      "mode": "sea",
+      "hours": 12,
+      "alternate": true
+    },
+    {
+      "a": "dover",
+      "b": "rotterdam",
+      "mode": "sea",
+      "hours": 9
+    },
+    {
+      "a": "glasgow",
+      "b": "plock",
+      "mode": "air",
+      "hours": 7,
+      "alternate": true
+    },
+    {
+      "a": "bristol",
+      "b": "wroclaw",
+      "mode": "air",
+      "hours": 6,
+      "alternate": true
+    },
+    {
+      "a": "rotterdam",
+      "b": "kassel",
+      "mode": "rail",
+      "hours": 9
+    },
+    {
+      "a": "hamburg",
+      "b": "berlin",
+      "mode": "rail",
+      "hours": 7
+    },
+    {
+      "a": "hamburg",
+      "b": "gdansk",
+      "mode": "rail",
+      "hours": 12
+    },
+    {
+      "a": "kassel",
+      "b": "wroclaw",
+      "mode": "rail",
+      "hours": 11
+    },
+    {
+      "a": "berlin",
+      "b": "plock",
+      "mode": "rail",
+      "hours": 10
+    },
+    {
+      "a": "berlin",
+      "b": "wroclaw",
+      "mode": "rail",
+      "hours": 8,
+      "alternate": true
+    },
+    {
+      "a": "gdansk",
+      "b": "suwalki",
+      "mode": "road",
+      "hours": 7
+    },
+    {
+      "a": "gdansk",
+      "b": "plock",
+      "mode": "road",
+      "hours": 6,
+      "alternate": true
+    },
+    {
+      "a": "plock",
+      "b": "siedlce",
+      "mode": "road",
+      "hours": 5
+    },
+    {
+      "a": "plock",
+      "b": "suwalki",
+      "mode": "road",
+      "hours": 8,
+      "alternate": true
+    },
+    {
+      "a": "wroclaw",
+      "b": "rzeszow",
+      "mode": "road",
+      "hours": 10
+    },
+    {
+      "a": "wroclaw",
+      "b": "siedlce",
+      "mode": "road",
+      "hours": 11,
+      "alternate": true
+    },
+    {
+      "a": "wroclaw",
+      "b": "plock",
+      "mode": "road",
+      "hours": 8,
+      "alternate": true
+    }
+  ],
+  "events": [
+    {
+      "day": 3,
+      "days": 2,
+      "front": "suwalki",
+      "extra": {
+        "fuel": 2,
+        "troops": 1,
+        "spares": 1
+      },
+      "title": "Extended patrols"
+    },
+    {
+      "day": 5,
+      "days": 2,
+      "front": "siedlce",
+      "extra": {
+        "ammo": 5,
+        "spares": 3,
+        "fuel": 2
+      },
+      "title": "Armoured push"
+    },
+    {
+      "day": 7,
+      "days": 3,
+      "front": "rzeszow",
+      "extra": {
+        "food": 4,
+        "troops": 3,
+        "ammo": 3,
+        "spares": 1
+      },
+      "title": "Infantry rotation"
+    },
+    {
+      "day": 10,
+      "days": 2,
+      "front": "suwalki",
+      "extra": {
+        "scout": 1,
+        "ammo": 4,
+        "fuel": 2,
+        "troops": 2
+      },
+      "title": "Cavalry relief"
+    },
+    {
+      "day": 12,
+      "days": 3,
+      "front": "siedlce",
+      "extra": {
+        "fuel": 3,
+        "ammo": 4,
+        "ifv": 1,
+        "spares": 1
+      },
+      "title": "Final counterattack"
+    }
+  ]
+}

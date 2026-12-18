@@ -23,3 +23,9 @@ mono_crash.*.json
 *.exe
 # Uncomment if your project does not version PCK files as runtime dependencies.
 # *.pck
+
+# Local builds, logs and desktop metadata
+build/
+*.log
+.DS_Store
+Thumbs.db
