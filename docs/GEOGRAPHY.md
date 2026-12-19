@@ -5,9 +5,9 @@ The game ships two north-up maps in `assets/atlas/`. The world sheet gives geogr
 | Sheet | Pixels | Western edge | Eastern edge | Northern edge | Southern edge | Grid |
 | --- | --- | --- | --- | --- | --- | --- |
 | `world.jpg` | 4096 × 2048 | 180° W | 180° E | 90° N | 90° S | 10° |
-| `europe.jpg` | 4096 × 2528 | 14° W | 36° E | 62° N | 43° N | 2° |
+| `europe.jpg` | 4096 × 2528 | 14° W | 46° E | 62° N | 43° N | 2° |
 
-Both use equirectangular coordinates. To place a longitude and latitude on either sheet, use signed decimal degrees with east and north positive. Compute the normalised position as `u = (longitude - west) / (east - west)` and `v = (north - latitude) / (north - south)`. Multiply by the sheet's displayed width and height, then add its top-left offset. The European sheet expands north–south distances to approximate the local scale around 52° N.
+Both use equirectangular coordinates. To place a longitude and latitude on either sheet, use signed decimal degrees with east and north positive. Compute the normalised position as `u = (longitude - west) / (east - west)` and `v = (north - latitude) / (north - south)`. Multiply by the sheet's displayed width and height, then add its top-left offset. The renderer expands north–south distances at regional zoom levels to approximate the local scale around 52° N. The European coverage extends east of Moscow while keeping the texture within a 4096-pixel limit.
 
 The JPEG files contain only the geographic backdrop. Terrain shading combines land cover and shaded relief. Coastal bands indicate proximity to land and the offshore shading incorporates ocean relief. Faint roads, railway lines, towns and administrative boundaries on the European sheet provide context. Scenario data determines which links and locations the player can use. Boundaries reflect the source data's generalisations and disputed areas may differ from national maps.
 

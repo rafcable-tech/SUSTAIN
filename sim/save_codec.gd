@@ -2,7 +2,8 @@
 ## arrive as floats, so the same normalisation is used for data and snapshots.
 extends RefCounted
 
-const VERSION = 1
+const Battle = preload("res://sim/battle.gd")
+const VERSION = 2
 const COUNT_LIMIT = 1_000_000_000
 
 
@@ -28,7 +29,8 @@ static func is_count(value: Variant) -> bool:
 
 static func decode(saved: Dictionary, game: RefCounted) -> Dictionary:
 	var state: Dictionary = normalise(saved)
-	if not is_same(state.get("version"), VERSION) or not is_same(state.get("campaign"), game.data.title):
+	var version := 1 if game.battles.is_empty() else VERSION
+	if not is_same(state.get("version"), version) or not is_same(state.get("campaign"), game.data.title):
 		return {}
 	for key in ["hour", "delivered", "next_id"]:
 		if not is_count(state.get(key)):
@@ -52,7 +54,16 @@ static func decode(saved: Dictionary, game: RefCounted) -> Dictionary:
 				return {}
 			stock[node_id][item] = goods[item]
 	state.stock = stock
-	var expected := "victory" if state.hour == game.data.days * game.HOURS_PER_DAY else ""
+	var deadline: bool = state.hour == game.data.days * game.HOURS_PER_DAY
+	var expected := "victory" if deadline else ""
+	if version == VERSION:
+		if not _valid_battles(state, game):
+			return {}
+		expected = "defeat" if deadline else ""
+		if Battle.secured(game.data.nodes, state.battles):
+			expected = "victory"
+	elif state.has("battles"):
+		return {}
 	var health := {}
 	for front in game.health:
 		var hp = state.health.get(front)
@@ -77,6 +88,42 @@ static func decode(saved: Dictionary, game: RefCounted) -> Dictionary:
 	return state
 
 
+static func _valid_battles(state: Dictionary, game: RefCounted) -> bool:
+	if not state.get("battles") is Dictionary or state.battles.size() != game.battles.size():
+		return false
+	var ordered := {}
+	for id in game.battles:
+		var battle = state.battles.get(id)
+		if not battle is Dictionary:
+			return false
+		var last: int = game.data.nodes[id].track.size() - 1
+		if not is_count(battle.get("stage")) or battle.stage > last:
+			return false
+		for key in ["progress", "advantage"]:
+			var value = battle.get(key)
+			if not (value is int or value is float) or not is_finite(value):
+				return false
+			battle[key] = float(value)
+		if absf(battle.progress) >= 100 or battle.advantage < 0 or battle.advantage > 100:
+			return false
+		if not battle.get("attacking") is bool or not battle.get("committed") is bool:
+			return false
+		if not is_count(battle.get("until")) or not is_count(battle.get("ready_at")):
+			return false
+		if battle.ready_at > state.hour + Battle.REST:
+			return false
+		if battle.attacking:
+			if not battle.committed or battle.stage == last or battle.ready_at > state.hour:
+				return false
+			if battle.until <= state.hour or battle.until > state.hour + Battle.DURATION:
+				return false
+		elif battle.until != 0:
+			return false
+		ordered[id] = battle
+	state.battles = ordered
+	return true
+
+
 static func _valid_routes(state: Dictionary, game: RefCounted) -> bool:
 	var occupied := {}
 	for service in state.returns:
@@ -91,7 +138,14 @@ static func _valid_routes(state: Dictionary, game: RefCounted) -> bool:
 		var route: Dictionary = game.link(shipment.a, shipment.b)
 		if not is_same(shipment.get("mode"), route.mode) or not is_count(shipment.get("start")):
 			return false
-		if not is_same(shipment.get("arrival"), shipment.start + route.hours):
+		var duration: int = route.hours
+		# A shipment keeps the travel time of its departure stage even after
+		# the battlegroup advances or falls back.
+		if game.battles.has(route.b):
+			if not is_count(shipment.get("stage")) or shipment.stage >= game.data.nodes[route.b].track.size():
+				return false
+			duration = Battle.travel_time(route, shipment.stage)
+		if not is_same(shipment.get("arrival"), shipment.start + duration):
 			return false
 		if shipment.start > state.hour or shipment.arrival <= state.hour:
 			return false

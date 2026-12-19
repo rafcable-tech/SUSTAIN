@@ -3,6 +3,7 @@ extends VBoxContainer
 signal selection(origin: String, dest: String)
 signal sent(a: String, b: String)
 signal show_intel
+signal command(id: String)
 
 const UI = preload("res://ui/kit.gd")
 const Dispatch = preload("res://ui/dispatch.gd")
@@ -17,7 +18,7 @@ var dispatch := Dispatch.new()
 var reports := Reports.new()
 var tabs := []
 var _scroll := ScrollContainer.new()
-var _body := UI.column(10)
+var _body := UI.column(7)
 
 
 func _ready() -> void:
@@ -113,9 +114,14 @@ func refresh() -> void:
 		dispatch.refresh()
 		return
 	UI.clear(_body)
+	_body.add_theme_constant_override("separation", 4 if selected else 7)
 	if page == ORDERS:
 		reports.orders(_body)
 	elif selected:
 		reports.detail(_body, selected)
 	else:
 		reports.overview(_body)
+
+
+func issue(id: String) -> void:
+	command.emit(id)

@@ -3,7 +3,9 @@
 extends RefCounted
 
 const Codec = preload("res://sim/save_codec.gd")
+const Battle = preload("res://sim/battle.gd")
 const CAMPAIGN = "res://data/campaign.json"
+const LEGACY_CAMPAIGN = "res://data/legacy.json"
 const LOG_LIMIT = 80
 const HOURS_PER_DAY = 24
 const MIN_DAILY_LOSS = 4.0
@@ -15,6 +17,7 @@ var hour := 0
 var result := ""
 var stock := {}
 var health := {}
+var battles := {}
 var shipments := []
 var orders := []
 var log := []
@@ -39,10 +42,32 @@ func _init(campaign_path: String = CAMPAIGN):
 			stock[node_id][item] = node.stock.get(item, 0)
 		if node.kind == "front":
 			health[node_id] = float(node.get("health", 90.0))
+			if node.has("track"):
+				battles[node_id] = Battle.create()
 		_routes[node_id] = {}
 	for route in data.links:
 		_routes[route.a][route.b] = route
-	_report("Command assumed. Supply all sectors for %d days." % data.days)
+		if battles.has(route.b):
+			route.base_hours = route.hours
+	if battles.is_empty():
+		_report("Command assumed. Supply all sectors for %d days." % data.days)
+	else:
+		for id in battles:
+			Battle.refresh(self, id)
+		_report("Secure all objectives within %d days." % data.days)
+
+
+func offensive(id: String) -> String:
+	return Battle.launch(self, id)
+
+
+func attack_blocker(id: String) -> String:
+	return Battle.blocker(self, id)
+
+
+func halt(id: String) -> void:
+	if result.is_empty() and battles.has(id) and battles[id].attacking:
+		Battle.stop(self, id, "Attack halted • Regrouping")
 
 
 func link(a: String, b: String) -> Dictionary:
@@ -149,6 +174,8 @@ func _try_order(order: Dictionary) -> void:
 
 ## No mutation until every quantity and the vehicle have been checked.
 func _send(route: Dictionary, cargo: Dictionary) -> String:
+	if closed_hours(route) > 0:
+		return "Route closed • %dh" % closed_hours(route)
 	if available(route.mode) <= 0:
 		return "%s fleet busy" % data.modes[route.mode].name
 	# Keep reason selection stable even if JSON sorted a manifest on disk.
@@ -157,10 +184,13 @@ func _send(route: Dictionary, cargo: Dictionary) -> String:
 			return "Insufficient %s" % data.cargo[item].name.to_lower()
 	for item in cargo:
 		stock[route.a][item] -= cargo[item]
-	shipments.append({
+	var shipment := {
 		"a": route.a, "b": route.b, "mode": route.mode, "start": hour,
 		"arrival": hour + route.hours, "manifest": cargo.duplicate()
-	})
+	}
+	if battles.has(route.b):
+		shipment.stage = battles[route.b].stage
+	shipments.append(shipment)
 	return ""
 
 
@@ -169,11 +199,28 @@ func tick() -> void:
 		return
 	hour += 1
 	_process_traffic()
+	for id in battles:
+		Battle.step(self, id)
 	if hour % HOURS_PER_DAY == 0:
 		_resolve_day()
-		if result != "":
-			return
+		for id in battles:
+			battles[id].committed = battles[id].attacking
+			Battle.refresh(self, id)
+	if result == "defeat":
+		_report("A sector has fallen. Withdraw all forces.")
+	elif Battle.secured(data.nodes, battles):
+		result = "victory"
+		_report("All objectives secured. Operation complete.")
+	elif hour == data.days * HOURS_PER_DAY:
+		result = "victory" if battles.is_empty() else "defeat"
+		_report("All sectors held. Operation complete." if battles.is_empty() else "Out of time. Objectives incomplete.")
+	if result != "":
+		return
+	if hour % HOURS_PER_DAY == 0:
 		_produce()
+		for event in data.get("disruptions", []):
+			if _day() == event.day:
+				_report("%s • %dh disruption" % [event.title, event.hours])
 		for event in data.events:
 			if _day() == event.day:
 				_report("%s • %s" % [data.nodes[event.front].name, event.title])
@@ -219,6 +266,10 @@ func demand(front_id: String) -> Dictionary:
 
 func _demand_on(front_id: String, day: int) -> Dictionary:
 	var required: Dictionary = data.nodes[front_id].demand.duplicate()
+	if battles.has(front_id) and battles[front_id].committed:
+		var assault: Dictionary = data.nodes[front_id].assault
+		for item in assault:
+			required[item] = required.get(item, 0) + assault[item]
 	for event in data.events:
 		if event.front == front_id and day >= event.day and day < event.day + event.days:
 			for item in event.extra:
@@ -226,7 +277,23 @@ func _demand_on(front_id: String, day: int) -> Dictionary:
 	return required
 
 
+## Closures delay new departures only. Their remaining time is derived from
+## the campaign clock, so saves need no separate timer or recovery logic.
+func closed_hours(route: Dictionary) -> int:
+	for event in data.get("disruptions", []):
+		var start: int = (event.day - 1) * HOURS_PER_DAY
+		if hour < start or hour >= start + event.hours:
+			continue
+		if route.a == event.origin and route.b == event.get("destination", route.b):
+			return start + event.hours - hour
+	return 0
+
+
 func forecast() -> String:
+	for event in data.get("disruptions", []):
+		var start: int = (event.day - 1) * HOURS_PER_DAY
+		if hour >= start and hour < start + event.hours:
+			return "%s • %dh remaining" % [event.title, start + event.hours - hour]
 	var today := _day()
 	for event in data.events:
 		var last: int = event.day + event.days - 1
@@ -242,6 +309,8 @@ func forecast() -> String:
 func _resolve_day() -> void:
 	var day := floori(float(hour) / HOURS_PER_DAY)
 	for front in health:
+		if health[front] <= 0.0:
+			continue
 		var required := _demand_on(front, day)
 		var missing := 0.0
 		var shortages := PackedStringArray()
@@ -253,19 +322,21 @@ func _resolve_day() -> void:
 				shortages.append(data.cargo[item].name)
 		if missing > 0.0:
 			var penalty := maxf(MIN_DAILY_LOSS, MAX_DAILY_LOSS * missing / required.size())
+			if battles.has(front):
+				var loss := maxf(Battle.MIN_LOSS, Battle.MAX_LOSS * missing / required.size())
+				penalty = snappedf(loss, Battle.PRECISION)
 			health[front] = maxf(0.0, health[front] - penalty)
 			_report("%s −%.1f%% • Short of %s" % [
 				data.nodes[front].name, penalty, ", ".join(shortages)
 			])
 			if health[front] <= 0.0:
-				result = "defeat"
+				if battles.has(front) and battles[front].stage > 0:
+					Battle.retreat(self, front)
+				else:
+					result = "defeat"
 		else:
-			health[front] = minf(100.0, health[front] + DAILY_RECOVERY)
-	if result == "defeat":
-		_report("A sector has fallen. Withdraw all forces.")
-	elif day == data.days:
-		result = "victory"
-		_report("All sectors held. Operation complete.")
+			var recovery := Battle.RECOVERY if battles.has(front) else DAILY_RECOVERY
+			health[front] = minf(100.0, health[front] + recovery)
 
 
 func _report(message: String) -> void:
@@ -279,22 +350,38 @@ func _report(message: String) -> void:
 
 
 func snapshot() -> Dictionary:
-	return {
-		"version": Codec.VERSION, "campaign": data.title, "hour": hour,
+	var state := {
+		"version": 1 if battles.is_empty() else Codec.VERSION, "campaign": data.title, "hour": hour,
 		"result": result, "stock": stock, "health": health, "shipments": shipments,
 		"orders": orders, "log": log, "delivered": delivered,
 		"returns": _returns, "next_id": _next_id
-	}.duplicate(true)
+	}
+	if not battles.is_empty():
+		state.battles = battles
+	return state.duplicate(true)
 
 
 func restore(saved: Dictionary) -> bool:
-	var state := Codec.decode(saved, self)
+	# Validate against the right scenario without changing a running game.
+	# Never pass a path from the save file to FileAccess.
+	var scenario = self
+	if not is_same(saved.get("campaign"), data.title):
+		if not Codec.is_count(saved.get("version")):
+			return false
+		var path := LEGACY_CAMPAIGN if saved.version == 1 else CAMPAIGN
+		scenario = get_script().new(path)
+	var state := Codec.decode(saved, scenario)
 	if state.is_empty():
 		return false
+	data = scenario.data
+	_routes = scenario._routes
 	hour = state.hour
 	result = state.result
 	stock = state.stock
 	health = state.health
+	battles = state.get("battles", {})
+	for id in battles:
+		Battle.position(self, id)
 	shipments = state.shipments
 	orders = state.orders
 	log = state.log

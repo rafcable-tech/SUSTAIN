@@ -14,11 +14,16 @@ Godot starts [scenes/main.tscn](../scenes/main.tscn). Its root [ui/main.gd](../u
 ## Hourly rules
 
 1. Advance the hour. Release transport whose return journey has finished, unload arrivals and start their empty return trips. Only arrivals at a front add to the delivered score.
-2. At a day boundary, consume the outgoing day's demand including active surges. Same-hour arrivals count. For each required category compute the unmet fraction and average those fractions. Any shortage costs the larger of four points or 25 times that average. Complete supply recovers 1.5 points. Readiness stays between 0 and 100.
-3. End immediately if any front has fallen, or award victory after the final consumption. Otherwise add daily production and record the new day's events.
-4. Attempt due standing orders in creation order. A successful run withdraws the full load, reserves a vehicle and sets the next departure to 24 hours later. A blocked order retries each hour. Editing an order preserves its priority and due time. Already dispatched loads belong to their shipments.
+2. In Eastward, [Battle](../sim/battle.gd) evaluates each battlegroup after arrivals using readiness, current demand coverage, the offensive reserve and enemy pressure. Every hour uses the outgoing day's demand, including the final hour. Advantage above 50 favours the player. During attacks, signed progress changes by (advantage − 50) / 16 each hour. Defending can recover lost progress towards zero. A completed advance or retreat updates the node's label and position and recalculates the next journey time for each incoming link.
+3. At midnight, consume the outgoing day's demand including surges and committed offensive stores. For each category compute the unmet fraction and average those fractions. Eastward charges two to twenty readiness points for a shortage and restores four for full supply. Long Reach charges four to twenty-five and restores 1.5.
+4. If a group collapses on the starting line, end the game. In Eastward, win as soon as all groups occupy their final objectives. The deadline is a loss if objectives are incomplete. In Long Reach, surviving the deadline wins and the weakest rounded readiness determines the grade.
+5. If play continues, add midnight production and announce events. Attempt due standing orders in creation order. A successful run withdraws the full load, reserves a vehicle and sets the next departure to 24 hours later. Blocked orders retry each hour. Closures delay departures only. Editing preserves priority and due time.
 
-The debrief uses the weakest sector's rounded readiness. A surviving force scores Costly below 75, Effective from 75 and Exemplary from 98.
+## Mobile fronts and presentation
+
+The stable ID of each battlegroup is its starting node. A movement changes the live node and link dictionaries without changing their keys. An in-flight shipment records the stage at departure. This preserves the scheduled arrival and return while its destination moves. [Battle overlays](../map/battles.gd) interpolate the counter position and rebuild the route geometry during the transition. Only the simulation can change a stage.
+
+[Operations](../ui/operations.gd) displays current advantage alongside a projected score from the same calculation, with hypothetical offensive demand. The forecast never changes stock or readiness. [Opening](../ui/opening.gd) sets up the optional daily network using the same suggestions and dispatch validation as the manual planner.
 
 ## Data contract and extension
 
@@ -28,14 +33,16 @@ The debrief uses the weakest sector's rounded readiness. A surviving force score
 |---|---|
 | `cargo` | Name, weight in load points and tooltip description |
 | `modes` | Name, shared fleet count and capacity per run |
-| `nodes` | City label, longitude, latitude, kind, initial stock, production or demand, optional unit, symbol and initial health |
-| `links` | Directed origin `a`, destination `b`, mode and hours. Keep each ordered pair unique. Mark optional paths with `alternate` |
-| `events` | Chronologically ordered start day, duration in days, front, extra daily cargo and title |
+| `nodes` | City label, longitude, latitude, kind, initial stock, production or demand, optional unit, symbol and initial health. Specialist nodes use `detail` and `feed` for zoom and hub grouping |
+| `nodes[id].track` and `assault` | Ordered positions, including the starting city, and extra daily offensive demand |
+| `links` | Directed origin `a`, destination `b`, mode and hours. Keep each ordered pair unique. Mark optional paths with `alternate`. Use `manifest` for fixed feeder loads and `stage_hours` to override the travel increment |
+| `events` | Chronologically ordered start day, duration in days, front, extra daily cargo, pressure and title |
+| `disruptions` | Day, closure hours, origin, optional destination, title and message. Pair each with a same-day pressure event for the radio brief |
 
 Add a cargo icon at `assets/icons/<id>.svg` for each new ID. Ensure there is sufficient space in the manifest when expanding beyond eight types. Add colours and drawing rules for additional transport modes. For a new link add optional bend points in [routes.json](../data/routes.json) under `origin:destination`. [places.json](../data/places.json) supplies decorative country and sea labels. The overlay assumes east-facing fronts, and recommendations work backwards by destination longitude. Revisit those display choices for other theatres.
 
-Changes to the saved state require a version decision in SaveCodec. The current reader accepts version 1 of this campaign. Existing saves use stable cargo and node IDs, and carry in-flight loads, returning vehicles, scheduled orders and reasons for delays. JSON export filters in [export_presets.cfg](../export_presets.cfg) must include any new data directories.
+Changes to the saved state require a version decision in SaveCodec. The reader maps v1 to [Long Reach](../data/legacy.json) and v2 to [Eastward](../data/campaign.json). Version 2 adds battle state, regrouping and offensive timers and departure stages. It validates against the selected scenario before restoring the active graph. Existing saves use stable cargo and node IDs, and carry in-flight loads, returning vehicles, scheduled orders and reasons for delays. JSON export filters in [export_presets.cfg](../export_presets.cfg) must include any new data directories.
 
 ## Verification
 
-The [README](../README.md) lists exact headless commands. The simulation suite checks invalid input, stock conservation, return timings, blocked runs, manifest edits, save recovery, consumption boundaries and complete outcomes. The dispatch test drives real controls and emits the picker's selection signal because a headless run lacks a native popup. Map tests cover projection, hits and interaction. The application test starts the configured scene, clicks through twelve routes, revises an order and verifies disk persistence using a separate temporary save.
+The [README](../README.md) lists exact headless commands. The simulation suite checks invalid input, stock conservation, return timings, blocked runs, manifest edits, save recovery, consumption boundaries and complete outcomes. The dispatch test drives real controls and emits the picker's selection signal because a headless run lacks a native popup. Map tests cover projection, hits and interaction. The application test starts the configured scene, clicks through all eighteen scheduled routes, revises an order and verifies disk persistence using a temporary save. It also compares both openings, issues and halts an offensive and starts Long Reach. The Eastward test checks three strategies, closures, retreats and save continuity through victory.

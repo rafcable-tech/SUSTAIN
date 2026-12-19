@@ -1,4 +1,62 @@
-# Operation Long Reach · Field manual
+# Quartermaster field manual
+
+## Operation Eastward · 42 days
+
+Three British battlegroups start in Poland. Each must take six positions. Hold all three final objectives at the same time to win immediately. If time expires first or any battlegroup collapses at the starting line, the operation fails.
+
+| Group | Starting position | Objective | Extra daily cargo on the attack |
+|---|---|---|---|
+| Kestrel · Light cavalry | Suwałki | Tver | 2 munitions, 2 fuel, 1 personnel |
+| Anvil · Armour | Siedlce | Moscow | 3 munitions, 2 fuel, 1 spares |
+| Lantern · Infantry | Rzeszów | Bryansk | 2 munitions, 2 fuel, 1 personnel |
+
+### Start with a working network
+
+Choose **Take command with daily routes** to issue 18 routine orders immediately. Each one draws actual stock and occupies transport. Use **Plan my own network** for a blank start. The gold suggested routes follow the same plan from the front back to Britain. Both starts are paused.
+
+Press **B** or click a **+3** marker to inspect the producers. Aberdeen, Carlisle and Newcastle feed Glasgow. Cardiff, Plymouth and Birmingham feed Bristol. The hubs also release vehicles. Each feeder's suggested schedule carries its production. Confirm onward orders separately.
+
+| Mode | Vehicles | Load points per run | Use |
+|---|---:|---:|---|
+| Rail | 15 | 46 | Feed the UK hubs and export points, then move bulk supplies across Europe |
+| Sea | 5 | 46 | Use Hull and Dover for routine service. Portsmouth serves Hamburg and Gdańsk |
+| Road | 8 | 26 | Send the last leg from Polish depots or transfer between depots |
+| Air | 2 | 6 | Fly directly from RAF Brize Norton to any battlegroup, or from Glasgow and Bristol to forward depots |
+
+Select an origin on the map, choose a destination, then use **+** and **−** or **Auto-load**. Hold Shift to change five units or Ctrl to fill to capacity. A Jackal 2 costs two points, a Warrior three and a Challenger 2 four. Other cargo costs one point per unit. A daily order repeats its fixed manifest. The one-off suggestion prioritises shortfalls and counts incoming shipments. Blocked orders retry each hour. Under **Orders → Daily**, edit a manifest without resetting its priority or next departure.
+
+### How to read a battle
+
+Press **F**. Click the unit, its battle circle or the corresponding card in **Fronts**. The number in the circle is current advantage. Before launching, check the estimate on the attack button. It includes the extra stores needed to attack. The group may be defending comfortably while lacking the reserves for an offensive.
+
+- Above 50, an attacking unit gains ground. Below 50, any unit loses ground. The arc around the circle and the signed progress bar track cumulative gains or losses. Defending recovers lost ground towards zero but cannot capture a city.
+- At +100 the battlegroup takes its next position. At −100 it retreats one stage or loses 12 readiness at its starting line. A readiness collapse away from the start forces a retreat. A group that reaches its final flag still has to hold it.
+- An attack requires at least 35% readiness and lasts up to 72 hours. There is a 12-hour regrouping period after it ends. Halting preserves today's extra consumption commitment. Midnight deliveries count before supplies are consumed.
+- A fully supplied day restores four readiness points. Shortages cost between two and twenty points based on the average missing fraction across cargo types. Advantage also responds to current stocks every hour, so a delivery can turn a battle before midnight.
+- Every advance adds two hours each way by road and one by air. Standing orders follow their group. A departure already under way retains its scheduled arrival and return times.
+
+The radio brief lists the fourteen surges and three disruptions. On day 12 Hull to Hamburg closes for 16 hours. On day 21 flights out of Brize Norton stop for 14 hours. On day 30 the Berlin to Płock line closes for 20 hours. Cargo already moving continues. New departures resume automatically for queued orders. In Settings you can turn off the automatic pause for reports.
+
+### Tested Eastward opening and victory · spoilers
+
+Start with the 18 daily routes and stay paused. Add these four **Repeat daily** orders by hand. Anvil and Lantern keep their names as their positions change.
+
+| Origin | Destination | Daily load |
+|---|---|---|
+| Bristol | RAF Brize Norton | 3 munitions, 2 fuel |
+| Bristol | Portsmouth | 3 munitions, 3 fuel, 2 personnel, 1 spares, 1 rations |
+| RAF Brize Norton | Anvil | 3 munitions, 2 fuel, 1 spares |
+| RAF Brize Norton | Lantern | 2 munitions, 2 fuel, 1 personnel, 1 rations |
+
+The [campaign test](../tests/eastward.gd) uses the following actions at 00:00 on each listed day. Keep the daily orders running and use **Dispatch now** for these extra journeys.
+
+1. Days 1, 8 and 16, send Portsmouth to Gdańsk with 14 munitions, 12 fuel, 8 personnel, 2 spares and 4 rations.
+2. Days 3, 7, 11, 15, 19 and 23, send Gdańsk to Kestrel with 7 munitions, 6 fuel, 4 personnel, 1 spares and 2 rations.
+3. Days 4, 8, 12, 16 and 20, start an offensive in each sector. Launch Kestrel and Lantern again on day 24 and Anvil on day 26.
+
+This schedule takes all three objectives on day 27 at 20:00. If your timing differs, adapt to the live advantage, stock and route times.
+
+## Operation Long Reach · Original 14-day campaign
 
 Keep Kestrel, Anvil and Lantern above zero readiness through day 14. The weakest battlegroup determines your final rating. Start by moving cargo from Polish depots to the front. Then work back across the map to see which ports, trains and production centres must refill each depot.
 

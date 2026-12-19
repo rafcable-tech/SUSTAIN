@@ -23,7 +23,7 @@ func setup(map_control: Control) -> void:
 
 func draw_ground() -> void:
 	var frame := Rect2(Vector2.ZERO, view.size)
-	var europe := Rect2(view.project(-14, 62), Vector2.ZERO).expand(view.project(36, 43))
+	var europe := Rect2(view.project(-14, 62), Vector2.ZERO).expand(view.project(46, 43))
 	if not europe.encloses(frame):
 		var global := Rect2(view.project(-180, 90), Vector2.ZERO).expand(view.project(180, -90))
 		view.draw_rect(frame, INK)
@@ -67,32 +67,39 @@ func _draw_places(frame: Rect2) -> void:
 		view.draw_set_transform(Vector2.ZERO)
 
 
+func _edge(id: String) -> Vector2:
+	var p: Vector2 = view.points[id]
+	if id in view.battles.positions:
+		var progress: float = view.game.battles[id].progress
+		p.x += maxf(43, view.scale_x * 1.05) + progress * .15
+	else:
+		p.x += (1.45 + (view.game.health[id] - 90.0) * .016) * view.scale_x
+	return p
+
+
 func _draw_front() -> void:
-	# A stylised sector boundary, drawn only behind the eastern units.
 	var line := PackedVector2Array()
 	for i in range(fronts.size() - 1):
-		var a: Vector2 = view.points[fronts[i]]
-		var b: Vector2 = view.points[fronts[i + 1]]
-		# Each sector gives ground as its readiness falls.
-		a.x += (view.game.health[fronts[i]] - 90.0) * view.scale_x * .016
-		b.x += (view.game.health[fronts[i + 1]] - 90.0) * view.scale_x * .016
+		var a := _edge(fronts[i])
+		var b := _edge(fronts[i + 1])
 		if i == 0:
-			a.y -= view.scale_y * .78
+			a.y -= view.scale_y * .88
 		if i == fronts.size() - 2:
-			b.y += view.scale_y * .78
-		for j in 21:
-			var point := a.lerp(b, j / 21.0)
-			point.x += view.scale_x * (1.45 + sin(j * .77) * .12 + cos(j * 2.1) * .06)
+			b.y += view.scale_y * .88
+		var steps := maxi(6, ceili(a.distance_to(b) / 6.0))
+		var normal := (b - a).normalized().orthogonal()
+		for j in steps:
+			var point := a.lerp(b, float(j) / steps)
+			point += normal * (sin(j * .77) + cos(j * 2.1) * .5) * minf(5, view.scale_x * .12)
 			line.append(point)
-	var edge := PackedVector2Array()
+	# Independent stroke segments stay valid when a salient doubles back.
+	var band := PackedVector2Array()
+	var offset := Vector2(clampf(view.scale_x * .5, 8, 26), 0)
 	for p in line:
-		edge.append(p + Vector2(view.scale_x * .64, 0))
-	var strip := line.duplicate()
-	edge.reverse()
-	strip.append_array(edge)
-	view.draw_colored_polygon(strip, Color("bf4e3e56"))
+		band.append(p + offset * .5)
+	view.draw_polyline(band, Color("bf4e3e60"), offset.x, true)
 	for i in range(2, line.size()):
-		view.draw_line(line[i], line[i - 2] + Vector2(view.scale_x * .64, 0), Color("f67a5ba8"), 1, true)
+		view.draw_line(line[i], line[i - 2] + offset, Color("f67a5ba8"), 1, true)
 	view.draw_polyline(line, Color("5d241bdf"), 5, true)
 	view.draw_polyline(line, Color("ff8968"), 2.5, true)
 

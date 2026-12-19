@@ -71,7 +71,7 @@ func _ready() -> void:
 	_option(options, "Settings", "settings", "settings")
 	_option(options, "Quit to desktop", "power", "quit")
 
-	var version := UI.label("V 0.1.0     /     OPERATION LONG REACH", 14, UI.MUTED, true)
+	var version := UI.label("V 0.2.0     /     OPERATION EASTWARD", 14, UI.MUTED, true)
 	add_child(version)
 	version.anchor_left = content.anchor_left
 	version.anchor_top = 1.0

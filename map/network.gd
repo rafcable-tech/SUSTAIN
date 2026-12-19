@@ -5,7 +5,7 @@ extends RefCounted
 const MODES = preload("res://ui/kit.gd").MODES
 const TYPES := {
 	"base": Color("f2d99f"), "factory": Color("f2d99f"), "port": Color("94dcf3"),
-	"depot": Color("f2ead1"), "front": Color("ff9276")
+	"airbase": Color("e1c2ff"), "depot": Color("f2ead1"), "front": Color("ff9276")
 }
 const INK := Color("122028")
 const GOLD := Color("ffc55d")
@@ -16,6 +16,8 @@ const MAX_TRAVEL_TIME := .85
 var view
 var via: Dictionary
 var paths: Dictionary = {}
+var clusters := {}
+var moving := {}
 var visible_links: Array = []
 var token_ranges := {}
 var traffic := Control.new()
@@ -34,22 +36,45 @@ func setup(map_control: Control) -> void:
 	last_hour = view.game.hour
 
 
+# Preserve access to neighbouring stations when two markers would cover
+# one another. Taper callout offsets to zero as the viewer zooms in.
+func space_markers() -> void:
+	var weight := 1.0 - smoothstep(21, 42, view.scale_x)
+	var offsets := {
+		"bristol": Vector2(-7, 1), "brize": Vector2(11, -24),
+		"portsmouth": Vector2(-2, 6), "dover": Vector2(3, 1)
+	}
+	for id in offsets:
+		if view.points.has(id):
+			view.points[id] += offsets[id] * weight
+	if view.points.has("cardiff"):
+		view.points.cardiff.x = minf(view.points.cardiff.x, view.points.bristol.x - 40)
+
+
 func project() -> void:
 	visible_links.clear()
+	paths.clear()
 	token_ranges.clear()
 	var frame := Rect2(Vector2.ZERO, view.size).grow(40)
 	for link in view.game.data.links:
+		if not view.points.has(link.a) or not view.points.has(link.b):
+			continue
 		var key: String = link.a + ":" + link.b
 		var route := Curve2D.new()
 		var line := PackedVector2Array([view.points[link.a]])
 		for knot in via.get(key, []):
 			line.append(view.project(knot[0], knot[1]))
+		if link.mode == "road" and view.battles.positions.has(link.b):
+			var front: Dictionary = view.game.data.nodes[link.b]
+			for stop in front.track:
+				if stop.lon >= view.battles.positions[link.b].x - .02:
+					break
+				line.append(view.project(stop.lon, stop.lat))
 		line.append(view.points[link.b])
 		var bounds := Rect2(line[0], Vector2.ZERO)
 		for knot in line:
 			bounds = bounds.expand(knot)
 		if not frame.intersects(bounds.grow(maxf(bounds.size.x, bounds.size.y) * .12)):
-			paths.erase(key)
 			continue
 		visible_links.append(link)
 		for i in line.size():
@@ -77,13 +102,24 @@ func _token_range(route: Curve2D, link: Dictionary) -> Vector2:
 	return limits
 
 
+func cluster_at(point: Vector2) -> String:
+	for hub in clusters:
+		if clusters[hub].has_point(point):
+			return hub
+	return ""
+
+
 func _layout_sites() -> void:
 	view.regions.clear()
+	clusters.clear()
 	for id in view.points:
 		var pos: Vector2 = view.points[id]
 		if view.detail < .52:
 			view.regions[id] = Rect2(pos - Vector2.ONE * 9, Vector2.ONE * 18)
 			continue
+		if not view.expanded and id in view.feeders:
+			var anchor := Vector2(32, -13) if id == "bristol" else Vector2(35, 32)
+			clusters[id] = Rect2((pos - anchor).round(), Vector2(27, 19))
 		var site: Dictionary = view.game.data.nodes[id]
 		var side := 19 if site.kind == "front" else 16
 		var region := Rect2(pos - Vector2.ONE * side, Vector2.ONE * side * 2)
@@ -95,10 +131,27 @@ func _layout_sites() -> void:
 func _name_rect(id: String) -> Rect2:
 	var site: Dictionary = view.game.data.nodes[id]
 	var font: Font = view.bold
-	var length := ceilf(font.get_string_size(site.name, 0, -1, 15).x) + 16
+	var label: String = site.get("short_name", site.name)
+	var length := ceilf(font.get_string_size(label, 0, -1, 15).x) + 14
 	var pos: Vector2 = view.points[id]
 	var top := 17 if site.kind == "front" else 15
-	return Rect2((pos + Vector2(-length / 2, top)).round(), Vector2(length, 21))
+	var offset := Vector2(-length / 2, top)
+	if not view.feeders.is_empty():
+		if id == "brize" or id == "newcastle":
+			offset = Vector2(16, -12)
+		if id == "cardiff" or id == "carlisle" or (id == "bristol" and not view.expanded):
+			offset = Vector2(-length - 16, -10)
+		if id == "brize" and not view.expanded:
+			offset = Vector2(-length - 16, -14)
+		if id == "dover" and not view.expanded:
+			offset = Vector2(-length / 2 + 16, 16)
+		if id == "hull" and not view.expanded:
+			offset = Vector2(-length / 2, -37)
+		if id == "birmingham":
+			offset = Vector2(-length / 2, -37)
+		if id == "plock" and view.scale_x < 29:
+			offset.x -= 11
+	return Rect2((pos + offset).round(), Vector2(length, 21))
 
 
 func draw_routes() -> void:
@@ -106,6 +159,11 @@ func draw_routes() -> void:
 		return
 	var focus := []
 	for link in visible_links:
+		var kind: String = view.game.data.nodes[link.a].kind
+		var optional: bool = not view.expanded and not view.feeders.is_empty() and link.get("alternate", false)
+		if (kind == "airbase" or optional) and link.a not in [view.selection, view.hover]:
+			if not moving.has(link.a + ":" + link.b) and not view.game.closed_hours(link):
+				continue
 		if link.a == view.selection or link.a == view.hover:
 			focus.append(link)
 		else:
@@ -122,7 +180,7 @@ func _draw_link(link: Dictionary, focus: bool) -> void:
 	)
 	var line := route.get_baked_points()
 	var length := route.get_baked_length()
-	var tint: Color = MODES[mode]
+	var tint: Color = MODES[mode] if view.game.closed_hours(link) == 0 else Color("ff6f60")
 	var width := 2.4 if focus else 1.8
 	if not focus:
 		if view.selection != "":
@@ -171,6 +229,12 @@ func draw_sites() -> void:
 	for id in view.points:
 		if frame.intersects(view.regions[id]):
 			_draw_site(id)
+	for hub in clusters:
+		var rect: Rect2 = clusters[hub]
+		view.draw_rect(rect.grow(2), INK)
+		view.draw_rect(rect, GOLD if view.hover == hub else Color("e4cb8d"))
+		view.draw_string(view.bold, rect.position + Vector2(0, 15),
+			"+%d" % view.feeders[hub], 1, rect.size.x, 14, INK)
 
 
 func _draw_site(id: String) -> void:
@@ -212,7 +276,7 @@ func _draw_site(id: String) -> void:
 		view.draw_rect(box, GOLD if selected else INK)
 		if target or hover:
 			view.draw_rect(box, tint, false, 1)
-		view.draw_string(view.bold, box.position + Vector2(0, 16), site.name, 1, box.size.x, 15, INK if selected else PAPER)
+		view.draw_string(view.bold, box.position + Vector2(0, 16), site.get("short_name", site.name), 1, box.size.x, 15, INK if selected else PAPER)
 
 
 func _draw_unit(pos: Vector2, symbol: String, tint: Color, health: float) -> void:
@@ -234,6 +298,9 @@ func _draw_unit(pos: Vector2, symbol: String, tint: Color, health: float) -> voi
 
 
 func update_traffic() -> void:
+	moving.clear()
+	for shipment in view.game.shipments:
+		moving[shipment.a + ":" + shipment.b] = true
 	if view.game.hour != last_hour:
 		last_hour = view.game.hour
 		if animation and animation.is_valid():

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const UI = preload("res://ui/kit.gd")
+const Ops = preload("res://ui/operations.gd")
 var game
 var host
 var section := 0
@@ -52,6 +53,52 @@ func _status(id: String) -> String:
 
 
 func overview(body: VBoxContainer) -> void:
+	if game.battles.is_empty():
+		_legacy_fronts(body)
+	else:
+		var heading := UI.row()
+		heading.add_child(UI.title("OBJECTIVES", 21))
+		heading.add_child(UI.spacer())
+		heading.add_child(UI.label("%d / %d HELD" % [Ops.secured(game), game.battles.size()], 15, UI.GOLD, true))
+		body.add_child(heading)
+		body.add_child(UI.label(Ops.objectives(game), 16, UI.TEXT, true))
+		for id in game.battles:
+			body.add_child(Ops.card(game, id, _status(id), host.pick.bind(id)))
+	body.add_child(UI.line())
+	var next := recommend()
+	var waiting: int = game.orders.filter(func(o): return o.reason != "").size()
+	var order_row := UI.row()
+	order_row.add_child(UI.glyph("route", UI.GOLD, 18))
+	order_row.add_child(UI.label("SUPPLY NETWORK", 15, UI.GOLD, true))
+	order_row.add_child(UI.spacer())
+	order_row.add_child(UI.label("%d in transit" % game.shipments.size(), 16))
+	body.add_child(order_row)
+	if next:
+		var hint := "Set up a daily supply chain, or pick a city to dispatch your own load."
+		if game.data.nodes[next.a].get("detail", false):
+			hint = "Use Britain to see which producers feed your supply hubs."
+		body.add_child(UI.wrap(hint, 16))
+		var go := UI.button("Plan   " + _route_name(next), next.mode, true)
+		go.custom_minimum_size.y = 36
+		go.pressed.connect(host.plan.bind(next.a, next.b, true))
+		body.add_child(go)
+	else:
+		var hint := "Select a battlegroup to launch an offensive. Press Space to run or pause."
+		if game.battles.is_empty():
+			hint = "Daily routes are set. Press Space to run or pause. Send extra loads before demand surges."
+		body.add_child(UI.wrap(hint, 16))
+		var intel := UI.button("Intelligence brief", "radio", true)
+		intel.custom_minimum_size.y = 36
+		intel.pressed.connect(host.show_intel.emit)
+		body.add_child(intel)
+	var info := UI.button("%d daily orders     •     %d waiting" % [game.orders.size(), waiting], "repeat")
+	info.pressed.connect(_section.bind(0))
+	if waiting:
+		info.add_theme_color_override("font_color", UI.GOLD)
+	body.add_child(info)
+
+
+func _legacy_fronts(body: VBoxContainer) -> void:
 	var title := UI.row()
 	title.add_child(UI.title("BATTLEGROUPS", 24))
 	title.add_child(UI.spacer())
@@ -86,32 +133,6 @@ func overview(body: VBoxContainer) -> void:
 		hit.pressed.connect(host.pick.bind(id))
 		tile.add_child(hit)
 		body.add_child(tile)
-	body.add_child(UI.line())
-	var next := recommend()
-	var waiting: int = game.orders.filter(func(o): return o.reason != "").size()
-	var order_row := UI.row()
-	order_row.add_child(UI.glyph("route", UI.GOLD, 18))
-	order_row.add_child(UI.label("SUPPLY NETWORK", 15, UI.GOLD, true))
-	order_row.add_child(UI.spacer())
-	order_row.add_child(UI.label("%d in transit" % game.shipments.size(), 16))
-	body.add_child(order_row)
-	if next:
-		body.add_child(UI.wrap("Hold all sectors for %d days. Review the suggested daily load or select a city to plan your own route." % game.data.days, 17))
-		var go := UI.button("Plan   " + _route_name(next), next.mode, true)
-		go.custom_minimum_size.y = 43
-		go.pressed.connect(host.plan.bind(next.a, next.b, true))
-		body.add_child(go)
-	else:
-		body.add_child(UI.wrap("Daily routes are set. Press Space to run or pause. Send extra loads before demand surges.", 17))
-		var intel := UI.button("Intelligence brief", "radio", true)
-		intel.custom_minimum_size.y = 43
-		intel.pressed.connect(host.show_intel.emit)
-		body.add_child(intel)
-	var info := UI.button("%d daily orders     •     %d waiting" % [game.orders.size(), waiting], "repeat")
-	info.pressed.connect(_section.bind(0))
-	if waiting:
-		info.add_theme_color_override("font_color", UI.GOLD)
-	body.add_child(info)
 
 
 func detail(body: VBoxContainer, id: String) -> void:
@@ -119,13 +140,20 @@ func detail(body: VBoxContainer, id: String) -> void:
 	var back := UI.button("All battlegroups", "arrow-left")
 	back.pressed.connect(host.pick.bind(""))
 	body.add_child(back)
-	body.add_child(UI.title("%s    /    %d%%" % [node.name, roundi(game.health[id])], 24))
-	body.add_child(UI.label(node.unit, 18, UI.GOLD, true))
-	body.add_child(UI.wrap(node.description))
+	if game.battles.has(id):
+		Ops.battle(body, game, id, host.issue.bind(id))
+	else:
+		body.add_child(UI.title("%s    /    %d%%" % [node.name, roundi(game.health[id])], 24))
+		body.add_child(UI.label(node.unit, 18, UI.GOLD, true))
+		body.add_child(UI.wrap(node.description))
 	body.add_child(UI.line())
 	body.add_child(UI.label("STOCK   +   INBOUND   /   MIDNIGHT NEED", 14, UI.MUTED, true))
 	var needs: Dictionary = game.demand(id)
+	var ledger := UI.column(1)
+	body.add_child(ledger)
 	for item in game.data.cargo:
+		if not needs.has(item) and not game.stock[id][item]:
+			continue
 		var h := UI.row()
 		var arriving := _incoming(id, item)
 		var stored: int = game.stock[id][item]
@@ -135,13 +163,15 @@ func detail(body: VBoxContainer, id: String) -> void:
 		h.add_child(UI.label(game.data.cargo[item].name, 16))
 		h.add_child(UI.spacer())
 		h.add_child(UI.label("%d   +   %d    /    %d" % [stored, arriving, need], 16, tint, true))
-		body.add_child(h)
+		ledger.add_child(h)
 	body.add_child(UI.line())
+	var supply := UI.column(3)
+	body.add_child(supply)
 	for link in game.data.links:
 		if link.b == id:
-			var b := UI.button("Supply from " + game.data.nodes[link.a].name, link.mode, not link.get("alternate", false))
+			var b := UI.button("From %s   •   %dh" % [game.data.nodes[link.a].name, link.hours], link.mode, not link.get("alternate", false))
 			b.pressed.connect(host.plan.bind(link.a, link.b))
-			body.add_child(b)
+			supply.add_child(b)
 
 
 func orders(body: VBoxContainer) -> void:
@@ -194,7 +224,11 @@ func _standing(body: VBoxContainer) -> void:
 	for order in sorted:
 		var h := UI.row()
 		var v := UI.column(1)
-		v.add_child(UI.label(_route_name(order), 16, UI.TEXT, true))
+		var route_label := UI.label(_route_name(order), 16, UI.TEXT, true)
+		route_label.clip_text = true
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(route_label)
+		v.tooltip_text = _route_name(order)
 		var reason: String = order.reason
 		v.add_child(UI.label(reason if reason else "Next in %dh" % (order.next - game.hour), 15, UI.RED if reason else UI.MUTED))
 		h.add_child(v)

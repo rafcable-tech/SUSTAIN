@@ -2,6 +2,7 @@ extends SceneTree
 ## From the project root, run godot --headless --script res://tests/campaign.gd
 ## No player saves, preferences, display or imported art required.
 
+const LEGACY = "res://data/legacy.json"
 const Game = preload("res://sim/game.gd")
 const LoadPlan = preload("res://ui/load_plan.gd")
 
@@ -56,7 +57,7 @@ func advance(game, hours: int) -> void:
 
 
 func test_refusals() -> bool:
-	var game = Game.new()
+	var game = Game.new(LEGACY)
 	var edge: Dictionary = game.link("plock", "siedlce")
 	var before: Dictionary = game.snapshot()
 	for invalid in [{}, {"ammo": 0}, {"food": -1}, {"food": 1.5}, {"unknown": 1}, {"ammo": 9999}]:
@@ -79,7 +80,7 @@ func test_refusals() -> bool:
 
 
 func test_round_trip() -> bool:
-	var game = Game.new()
+	var game = Game.new(LEGACY)
 	var edge: Dictionary = game.link("plock", "siedlce")
 	var duration := int(edge.hours)
 	var fleet: int = game.available(edge.mode)
@@ -105,7 +106,7 @@ func test_round_trip() -> bool:
 
 
 func test_airlift() -> bool:
-	var game = Game.new()
+	var game = Game.new(LEGACY)
 	var cargo := {"tank": 1}
 	var initial: int = game.stock.plock.tank
 	check(game.weight(cargo) == game.data.modes.air.capacity, "Tank fills an aircraft")
@@ -125,7 +126,7 @@ func test_airlift() -> bool:
 
 
 func test_waiting_order() -> bool:
-	var game = Game.new()
+	var game = Game.new(LEGACY)
 	var edge: Dictionary = game.link("plock", "siedlce")
 	game.stock[edge.a].food = 0
 	var load := {"food": 1, "ammo": 1}
@@ -154,7 +155,7 @@ func test_waiting_order() -> bool:
 
 
 func test_day_boundary() -> bool:
-	var game = Game.new()
+	var game = Game.new(LEGACY)
 	var edge: Dictionary = game.link("plock", "siedlce")
 	var daily: Dictionary = game.demand(edge.b)
 	game.stock[edge.a].food = daily.food
@@ -177,7 +178,7 @@ func test_day_boundary() -> bool:
 
 
 func test_campaign(plan: String) -> bool:
-	var game = Game.new()
+	var game = Game.new(LEGACY)
 	if plan != "idle":
 		for edge in game.data.links:
 			if edge.get("alternate", false):
@@ -186,7 +187,7 @@ func test_campaign(plan: String) -> bool:
 			var error: String = game.dispatch(edge.a, edge.b, manifest, true)
 			check(error.is_empty(), "%s → %s: %s" % [edge.a, edge.b, error])
 	advance(game, 7)
-	var resumed = Game.new()
+	var resumed = Game.new(LEGACY)
 	check(resumed.restore(json_snapshot(game)), "Load a JSON snapshot")
 	var deadline := int(game.data.days) * 24
 	for _hour in range(7, deadline):

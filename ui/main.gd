@@ -5,6 +5,7 @@ const Game = preload("res://sim/game.gd")
 const Menu = preload("res://ui/menu.gd")
 const Desk = preload("res://ui/desk.gd")
 const Storage = preload("res://ui/storage.gd")
+const Opening = preload("res://ui/opening.gd")
 const Radio = preload("res://ui/signals.gd")
 
 var radio := Radio.new()
@@ -51,6 +52,10 @@ func _input(event: InputEvent) -> void:
 				desk.toggle_clock()
 			KEY_1, KEY_2, KEY_3:
 				desk.set_speed(event.keycode - KEY_1 + 1)
+			KEY_B:
+				desk.map.britain()
+			KEY_F:
+				desk.map.east()
 			KEY_HOME:
 				desk.map.fit()
 			KEY_F5, KEY_S:
@@ -80,8 +85,13 @@ func _menu() -> void:
 	_switch(Menu.new())
 
 
-func _play(path := "") -> void:
-	var game = Game.new()
+func _play(path := "", scenario := Game.CAMPAIGN, prepared := false) -> void:
+	var game = Game.new(scenario)
+	if prepared:
+		var error := Opening.schedule(game)
+		if error:
+			_error("Could not establish the opening network. " + error)
+			return
 	if path and not Storage.load_into(game, path):
 		_error("This file is damaged or belongs to another campaign version. Try the other save slot.")
 		return
@@ -108,7 +118,7 @@ func _action(command: String) -> void:
 		"continue":
 			_play(Storage.last_save())
 		"new":
-			_play()
+			_campaigns()
 		"quit":
 			get_tree().quit()
 		"resume":
@@ -135,7 +145,7 @@ func _action(command: String) -> void:
 				var temp = Game.new()
 				var valid := Storage.load_into(temp, path)
 				if valid:
-					label += "     •     Day %02d     %02d:00" % [temp.hour / 24 + 1, temp.hour % 24]
+					label += "   •   %s   •   D%02d   %02d:00" % [temp.data.title.trim_prefix("Operation "), mini(temp.hour / 24 + 1, temp.data.days), temp.hour % 24]
 				else:
 					label += "     •     Unavailable"
 				_option(label, "folder-open", _play.bind(path)).disabled = not valid
@@ -151,9 +161,9 @@ func _action(command: String) -> void:
 			_open("Intelligence brief", command, 580)
 			desk.intel(dialog)
 		"result":
-			_open("Operation complete" if desk.game.result == "victory" else "Line broken", command, 510)
+			_open("Operation complete" if desk.game.result == "victory" else "Operation failed", command, 510)
 			desk.debrief(dialog)
-			_option("New campaign", "refresh-cw", _play, true)
+			_option("New campaign", "refresh-cw", _campaigns, true)
 			_option("Return to menu", "menu", _menu)
 
 
@@ -185,7 +195,7 @@ func _close() -> void:
 func _open(caption: String, command: String, width := 390) -> void:
 	var origin := current_dialog
 	_close()
-	if origin == "pause":
+	if origin in ["pause", "result"]:
 		previous_dialog = origin
 	current_dialog = command
 	if desk:
@@ -255,15 +265,34 @@ func _apply_settings() -> void:
 	radio.volume_db = linear_to_db(maxf(level * .01, .00001))
 
 
+func _campaigns() -> void:
+	_open("Choose campaign", "campaigns", 515)
+	dialog.add_child(UI.title("OPERATION EASTWARD    /    42 DAYS", 23, UI.GOLD))
+	dialog.add_child(UI.wrap("Secure Tver, Moscow and Bryansk together by the end of day 42. Start with daily supply routes in place or build the network yourself.", 18))
+	_option("Take command with daily routes", "route", _play.bind("", Game.CAMPAIGN, true), true)
+	_option("Plan my own network", "map", _play)
+	dialog.add_child(UI.line())
+	dialog.add_child(UI.title("OPERATION LONG REACH    /    14 DAYS", 20))
+	dialog.add_child(UI.wrap("Original campaign. Keep three fixed sectors in Poland supplied until relief arrives.", 17, UI.MUTED))
+	_option("Defend the line", "flag", _play.bind("", Game.LEGACY_CAMPAIGN))
+
+
 func _guide() -> void:
-	_open("Field manual", "guide", 590)
-	for entry in [
-		["01    HOLD THE LINE", "Keep all three battlegroups above zero readiness for 14 days. Fronts consume supplies at midnight. Shortages damage readiness, while a fully supplied day repairs it."],
-		["02    YOUR FIRST CONVOY", "Select the suggested route in Fronts. Review the daily load and confirm. Start with the last mile in Poland, then work back through rail depots and ports to Britain. Every leg needs its own order."],
-		["03    BUILD THE CHAIN", "Click a city to open Dispatch. Choose a destination and use + or − to pack cargo, or Auto-load for a suggested mix. Repeat daily retries each hour if a vehicle or stock is missing. Cancel future runs in Orders."],
-		["04    WATCH THE CLOCK", "Britain produces at midnight. Vehicles stay busy until they return. Check the intelligence brief for demand surges. Send extra supplies early to earn an exemplary result."],
-		["05    CONTROLS", "Drag to pan  •  Wheel to zoom  •  Home to fit  •  Space to pause or run\n1–3 for speed  •  Ctrl+S to save  •  F1 for help  •  Esc for campaign menu"]
-	]:
+	_open("Field manual", "guide", 630)
+	var east: bool = not desk or not desk.game.battles.is_empty()
+	var entries := [
+		["01    SECURE ALL THREE OBJECTIVES", "Hold Tver, Moscow and Bryansk together by the end of day 42. Select a battlegroup in Fronts. Launch an offensive to take the next city. Defending alone cannot win."],
+		["02    READ THE BATTLE", "Above 50, an attack gains ground. Below 50, the enemy pushes you back. Reach +100 to advance or −100 to fall back. Readiness, supplies at the front and enemy pressure decide the advantage."],
+		["03    SUPPLY THE PUSH", "Prepare reserves before attacking. Each push lasts up to 72 hours. Halting still costs today's extra stores. As the front moves, future trips take longer. Fly urgent loads from RAF Brize Norton."],
+		["04    KEEP THE NETWORK MOVING", "Zoom into Britain to find producers. Click a city to dispatch one leg. Auto-load suggests cargo. Repeat daily covers routine demand. Edit schedules in Orders and check the radio for surges."],
+		["05    CONTROLS", "Drag to pan  •  Wheel to zoom  •  B for Britain  •  F for front  •  Home to fit\nSpace to run or pause  •  1–3 for speed  •  Ctrl+S to save  •  Esc for menu"]
+	]
+	if not east:
+		entries[0] = ["01    HOLD THE LINE", "Keep every battlegroup above zero readiness for 14 days. Fronts consume supplies at midnight. Shortages damage readiness and fully supplied days repair it."]
+		entries[1] = ["02    YOUR FIRST CONVOY", "Select Plan in Fronts and approve a daily load. Work back from the last mile through depots and ports to Britain. Each leg needs a separate order."]
+		entries[2] = ["03    MANAGE THE FLEET", "Vehicles stay busy until they return. Supply extra loads ahead of pressure events to finish with high readiness."]
+		entries[3] = ["04    ROUTINE DELIVERIES", "Click a city to dispatch one leg. Auto-load suggests cargo. Repeat daily retries every hour if stock or transport runs out. Edit schedules in Orders."]
+	for entry in entries:
 		dialog.add_child(UI.label(entry[0], 16, UI.GOLD, true))
 		dialog.add_child(UI.wrap(entry[1], 17))
 	_option("Understood", "check", _back, true)
@@ -277,6 +306,11 @@ func _surge() -> void:
 		var front: String = event.front
 		var node: Dictionary = game.data.nodes[front]
 		_open("Front report   /   Day %02d" % event.day, "surge", 490)
+		for disruption in game.data.get("disruptions", []):
+			if event.day == disruption.day:
+				dialog.add_child(UI.label("%s   /   %dh" % [disruption.title, disruption.hours], 17, UI.RED, true))
+				dialog.add_child(UI.wrap(disruption.message, 16))
+				dialog.add_child(UI.line())
 		dialog.add_child(UI.title("%s   •   %s" % [node.name, event.title], 22, UI.GOLD))
 		dialog.add_child(UI.wrap("%s requests extra supplies for the next %d days. Check what is already in transit before sending another convoy." % [node.unit.split(" • ")[0], event.days], 17))
 		for item in event.extra:
@@ -295,4 +329,4 @@ func _surge() -> void:
 func _inspect(front: String) -> void:
 	_close()
 	desk.side._change(desk.side.FRONTS, front)
-	desk.map.fit()
+	desk.map.east()

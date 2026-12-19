@@ -1,57 +1,80 @@
 extends RefCounted
 ## Planning aid only. The simulation always validates the final manifest.
 
-# Count each front once even when there are multiple routes to it.
-static func downstream_demand(game, start: String) -> Dictionary:
+# Count each front once even if several main routes reach it. Standing orders
+# cover normal consumption. One-off lifts can react to temporary battle demand.
+static func downstream_demand(game, start: String, baseline := false) -> Dictionary:
 	var demand := {}
 	var queue := [start]
 	for node_id in queue:
-		if game.data.nodes[node_id].kind == "front":
-			var rates: Dictionary = game.demand(node_id)
-			for item in rates:
-				demand[item] = demand.get(item, 0) + int(rates[item])
+		var node: Dictionary = game.data.nodes[node_id]
+		if node.kind == "front":
+			var rates: Dictionary = node.demand if baseline else game.demand(node_id)
+			_add(demand, rates)
 		for link in game.data.links:
 			if link.a == node_id and not link.get("alternate", false) and not queue.has(link.b):
 				queue.append(link.b)
 	return demand
 
 
-static func incoming(game, node_id: String) -> Dictionary:
+static func _add(total: Dictionary, cargo: Dictionary) -> void:
+	for item in cargo:
+		total[item] = total.get(item, 0) + int(cargo[item])
+
+
+static func incoming(game, node_id: String, by_hour := -1) -> Dictionary:
 	var result := {}
 	for trip in game.shipments:
-		if trip.b == node_id:
-			for item in trip.manifest:
-				result[item] = result.get(item, 0) + int(trip.manifest[item])
+		if trip.b == node_id and (by_hour < 0 or trip.arrival <= by_hour):
+			_add(result, trip.manifest)
 	return result
 
 
 static func totals(game) -> Dictionary:
 	var result := {}
 	for inventory in game.stock.values():
-		for item in inventory:
-			result[item] = result.get(item, 0) + int(inventory[item])
+		_add(result, inventory)
 	for trip in game.shipments:
-		for item in trip.manifest:
-			result[item] = result.get(item, 0) + int(trip.manifest[item])
+		_add(result, trip.manifest)
 	return result
 
 
-# Balance days of cover. Include incoming convoys so
-# successive one-off departures address different shortages. A daily order
-# requests at most a day's demand, even from a depot awaiting resupply.
+# A specialist source or airfield with a fixed feeder cannot promise arbitrary
+# supplies. Mixed railheads can receive any cargo through ordinary connections.
+static func _daily_limits(game, origin: String) -> Dictionary:
+	var limits: Dictionary = game.data.nodes[origin].production.duplicate()
+	for link in game.data.links:
+		if link.b != origin:
+			continue
+		if not link.has("manifest"):
+			return {}
+		_add(limits, link.manifest)
+	return limits
+
+
+static func route_demand(game, route: Dictionary, baseline := false) -> Dictionary:
+	if route.has("manifest"):
+		# Feeder and split routes carry an assigned share of the line's needs.
+		return route.manifest.duplicate()
+	return downstream_demand(game, route.b, baseline)
+
+
 static func suggest(game, a: String, b: String, daily: bool = false) -> Dictionary:
 	var route: Dictionary = game.link(a, b)
 	if route.is_empty():
 		return {}
 	var remaining := int(game.data.modes[route.mode].capacity)
-	var demand := downstream_demand(game, b)
-	var inbound := incoming(game, b)
+	var demand := route_demand(game, route, daily)
+	if daily and route.has("manifest") and game.weight(demand) <= remaining:
+		return demand
+
+	# Include only shipments due before the first consumption after this load
+	# arrives. A fast airlift can cover shortages that a later truck will miss.
+	var arrival := int(game.hour + route.hours)
+	var deadline := ceili(arrival / 24.0) * 24
+	var inbound := incoming(game, b, deadline)
+	var limits: Dictionary = _daily_limits(game, a) if daily else game.stock[a]
 	var result := {}
-	var is_relay := false
-	for link in game.data.links:
-		if link.b == a:
-			is_relay = true
-			break
 	while remaining > 0:
 		var best := ""
 		var lowest_cover := INF
@@ -61,13 +84,9 @@ static func suggest(game, a: String, b: String, daily: bool = false) -> Dictiona
 			var rate := int(demand[item])
 			if rate <= 0 or weight > remaining:
 				continue
-			if daily:
-				if picked >= rate:
-					continue
-				if not is_relay and game.data.nodes[a].get("production", {}).get(item, 0) == 0:
-					if picked >= game.stock[a].get(item, 0):
-						continue
-			elif picked >= game.stock[a].get(item, 0):
+			if daily and picked >= rate:
+				continue
+			if not limits.is_empty() and picked >= limits.get(item, 0):
 				continue
 			var supply := int(game.stock[b].get(item, 0)) + int(inbound.get(item, 0))
 			var cover := (supply + picked + 0.5) / rate

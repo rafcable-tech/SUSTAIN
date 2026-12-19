@@ -6,6 +6,7 @@ signal action(command: String)
 const UI = preload("res://ui/kit.gd")
 const Theatre = preload("res://map/theatre.gd")
 const Sidebar = preload("res://ui/sidebar.gd")
+const Ops = preload("res://ui/operations.gd")
 const Storage = preload("res://ui/storage.gd")
 const SPEEDS = [0, 1, 4, 12]
 
@@ -42,13 +43,38 @@ func _ready() -> void:
 	_map_tools()
 	side.game = game
 	side.custom_minimum_size.x = 338
-	side.selection.connect(map.refresh)
+	side.selection.connect(_selection)
+	side.command.connect(_command)
 	side.sent.connect(_dispatched)
 	side.show_intel.connect(func(): action.emit("intel"))
 	middle.add_child(UI.panel(side, UI.PANEL, 0))
 	map.picked.connect(side.pick)
 	layout.add_child(_footer())
 	set_speed(0)
+	_refresh()
+
+
+func _selection(id: String, destination: String) -> void:
+	if game.data.nodes.get(id, {}).get("detail", false) and not map.points.has(id):
+		map.britain()
+	elif game.battles.has(id) and (not map.points.has(id) or not Rect2(Vector2.ZERO, map.size).has_point(map.points[id])):
+		map.east()
+	map.refresh(id, destination)
+
+
+func _command(id: String) -> void:
+	var node: Dictionary = game.data.nodes[id]
+	var fight: Dictionary = game.battles[id]
+	if fight.attacking:
+		game.halt(id)
+		notice(Ops.callsign(node) + " halted. Today's extra stores remain committed.")
+	else:
+		var reason: String = game.offensive(id)
+		if reason:
+			notice(reason)
+			return
+		notice("%s attacks %s. Check the increased midnight demand." % [Ops.callsign(node), node.track[fight.stage + 1].name])
+	radio.sound()
 	_refresh()
 
 
@@ -130,6 +156,12 @@ func _map_tools() -> void:
 		b.custom_minimum_size.x = 39
 		b.pressed.connect(item[2])
 		zoom.add_child(b)
+	if not game.battles.is_empty():
+		for item in [["Britain", "factory", map.britain, "British producers and export terminals  [B]"], ["Front", "front", map.east, "Battlegroups and objectives  [F]"]]:
+			var b := UI.button(item[0], item[1])
+			b.tooltip_text = item[3]
+			b.pressed.connect(item[2])
+			zoom.add_child(b)
 
 
 func _footer() -> Control:
@@ -186,7 +218,28 @@ func _process(delta: float) -> void:
 
 
 func advance() -> void:
+	var positions := {}
+	var attacking := {}
+	for id in game.battles:
+		positions[id] = game.battles[id].stage
+		attacking[id] = game.battles[id].attacking
 	game.tick()
+	var alerts := PackedStringArray()
+	var danger := false
+	for id in game.battles:
+		var battle: Dictionary = game.battles[id]
+		var node: Dictionary = game.data.nodes[id]
+		if positions[id] != battle.stage:
+			var advance_won: bool = positions[id] < battle.stage
+			var verb := "captured" if advance_won else "fell back to"
+			danger = danger or not advance_won
+			alerts.append("%s %s %s" % [Ops.callsign(node), verb, node.name])
+		elif attacking[id] and not battle.attacking:
+			danger = true
+			alerts.append(Ops.callsign(node) + " regrouping at " + node.name)
+	if not alerts.is_empty():
+		notice("   •   ".join(alerts))
+		radio.sound(danger)
 	_refresh()
 	if game.result:
 		set_speed(0)
@@ -236,20 +289,50 @@ func _refresh() -> void:
 
 
 func intel(body: VBoxContainer) -> void:
-	body.add_child(UI.wrap("Expected increases in daily demand. Get extra loads to the front before midnight on each affected day.", 17))
+	if not game.battles.is_empty():
+		body.add_child(UI.label("SECURE BY DAY %d     /     %s" % [game.data.days, Ops.objectives(game)], 18, UI.GOLD, true))
+		for id in game.battles:
+			var node: Dictionary = game.data.nodes[id]
+			var path := PackedStringArray()
+			for point in node.track:
+				path.append(point.name)
+			body.add_child(UI.wrap("%s    •    %s" % [Ops.callsign(node), " → ".join(path)], 16))
+		body.add_child(UI.line())
+	body.add_child(UI.wrap("Extra daily demand by battlegroup. Depart early enough for loads to arrive by midnight.", 17))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = 302
+	var list := UI.column(7)
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	body.add_child(scroll)
+	var today: int = game.hour / 24 + 1
 	for event in game.data.events:
+		var first: int = event.day
+		var last: int = first + event.days - 1
+		if last < today:
+			continue
 		var text := PackedStringArray()
 		for id in event.extra:
 			text.append("+%d %s" % [event.extra[id], game.data.cargo[id].name])
-		var first: int = event.day
-		var last: int = first + event.days - 1
-		var active: bool = game.hour >= 24 * (first - 1) and game.hour < 24 * last
-		var label := "DAYS %02d–%02d     %s   /   %s" % [first, last, game.data.nodes[event.front].name, event.title]
-		body.add_child(UI.label(label, 17, UI.RED if active else UI.GOLD, true))
-		body.add_child(UI.label("     ".join(text), 17))
+		var group := Ops.callsign(game.data.nodes[event.front])
+		var label := "DAYS %02d–%02d     %s   /   %s" % [first, last, group, event.title]
+		for disruption in game.data.get("disruptions", []):
+			var end_hour: int = (disruption.day - 1) * 24 + disruption.hours
+			if first == disruption.day and game.hour < end_hour:
+				list.add_child(UI.label("DAY %02d    %s   /   %dh" % [first, disruption.title, disruption.hours], 17, UI.RED, true))
+				list.add_child(UI.wrap(disruption.message, 16))
+		list.add_child(UI.label(label, 17, UI.RED if today >= first else UI.GOLD, true))
+		list.add_child(UI.wrap("     ".join(text), 16))
+		list.add_child(UI.line())
+	if not list.get_child_count():
+		list.add_child(UI.label("No further demand surges expected.", 17))
 
 
 func debrief(body: VBoxContainer) -> void:
+	if not game.battles.is_empty():
+		_operation_result(body)
+		return
 	var worst := roundi(game.health.values().min())
 	var verdict := "Exemplary" if worst >= 98 else "Effective" if worst >= 75 else "Costly"
 	body.add_child(UI.title(verdict + " victory" if game.result == "victory" else "A battlegroup collapsed", 24, UI.GOLD))
@@ -258,3 +341,23 @@ func debrief(body: VBoxContainer) -> void:
 		body.add_child(UI.label("%s    /    %d%% readiness" % [game.data.nodes[id].unit, roundi(game.health[id])], 17))
 		body.add_child(UI.bar(game.health[id], UI.GREEN if game.health[id] >= 75 else UI.RED))
 	body.add_child(UI.wrap("The weakest sector sets your rating. Finish at 75% for Effective or 98% for Exemplary. Use the intelligence brief to anticipate surges.", 16, UI.MUTED))
+
+
+func _operation_result(body: VBoxContainer) -> void:
+	var outcome := "All objectives secured"
+	if game.result != "victory":
+		outcome = "Time expired" if game.hour >= game.data.days * 24 else "A sector collapsed"
+	body.add_child(UI.title(outcome, 25, UI.GOLD))
+	body.add_child(UI.label("%d hours    •    %d load points delivered" % [game.hour, game.delivered], 17))
+	for id in game.battles:
+		var node: Dictionary = game.data.nodes[id]
+		var battle: Dictionary = game.battles[id]
+		var goal: String = node.track.back().name
+		var line := UI.row()
+		line.add_child(UI.label("%s   /   %s" % [Ops.callsign(node), node.name], 18, UI.TEXT, true))
+		line.add_child(UI.spacer())
+		line.add_child(UI.label("%d of %d   •   %s" % [battle.stage, node.track.size() - 1, goal], 16, UI.GOLD))
+		body.add_child(line)
+		body.add_child(UI.bar(100.0 * battle.stage / (node.track.size() - 1), UI.GREEN))
+	if game.result == "defeat":
+		body.add_child(UI.wrap("All three objectives must be held together. Stockpile the extra supplies for each offensive and keep the longer return journeys in mind.", 16, UI.MUTED))

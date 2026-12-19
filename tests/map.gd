@@ -5,7 +5,7 @@ extends SceneTree
 var failures := 0
 var choices: Array = []
 var view := preload("res://map/theatre.gd").new()
-var game := preload("res://sim/game.gd").new()
+var game := preload("res://sim/game.gd").new("res://data/legacy.json")
 
 
 func _initialize() -> void:
@@ -17,7 +17,7 @@ func run() -> void:
 	view.game = game
 	root.add_child(view)
 	view.picked.connect(func(id): choices.append(id))
-	for test in [test_view, test_interaction, test_supplies]:
+	for test in [test_view, test_interaction, test_supplies, test_mobile]:
 		check(test.call() == true, "%s completed" % test.get_method())
 	print("Map checks finished with %d failures" % failures)
 	quit(1 if failures else 0)
@@ -90,4 +90,41 @@ func test_supplies() -> bool:
 	check(view.network.traffic_tip(token).contains("Rations"), "Manifest tooltip")
 	game.shipments[0].arrival += 1
 	check(not view.network.shortfall("suwalki").is_empty(), "Late delivery excluded")
+	return true
+
+
+func test_mobile() -> bool:
+	view.queue_free()
+	view = preload("res://map/theatre.gd").new()
+	game = preload("res://sim/game.gd").new()
+	view.size = Vector2(942, 614)
+	view.game = game
+	root.add_child(view)
+	check(not view.points.has("cardiff"), "Hide specialist producers in theatre view")
+	var cluster: Vector2 = view.network.clusters.bristol.get_center()
+	button(cluster, true)
+	button(cluster, false)
+	check(view.expanded, "Bristol cluster opens Britain")
+	for id in game.data.nodes:
+		if game.data.nodes[id].has("feed") or id in ["portsmouth", "brize"]:
+			check(Rect2(Vector2.ZERO, view.size).has_point(view.points[id]), id + " visible in Britain")
+			check(view._pick(view.points[id]) == id, id + " pickable")
+	view.east()
+	for id in game.battles:
+		check(view._pick(view.battles.bubbles[id]) == id, id + " bubble")
+		check(view._pick(view.battles.objectives[id]) == id, id + " objective flag")
+	var before: Vector2 = view.points.siedlce
+	var old_path: Curve2D = view.network.paths["plock:siedlce"]
+	game.battles.siedlce.stage = 3
+	game.Battle.position(game, "siedlce")
+	view.refresh("siedlce", "")
+	view.battles.transition.custom_step(1.1)
+	check(view.points.siedlce.x > before.x, "Unit moves east")
+	var new_path: Curve2D = view.network.paths["plock:siedlce"]
+	check(new_path.get_baked_length() > old_path.get_baked_length(), "Road stretches with the front")
+	check(view._pick(view.points.siedlce) == "siedlce", "Advance updates hit targets")
+	game.Battle.retreat(game, "siedlce")
+	view.refresh("siedlce", "")
+	view.battles.transition.custom_step(1.1)
+	check(view._pick(view.points.siedlce) == "siedlce", "Retreat updates hit targets")
 	return true

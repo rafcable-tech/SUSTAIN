@@ -56,6 +56,7 @@ func _run() -> void:
 	_check(app.current_dialog == "guide", "Menu guide")
 	await _press("Understood")
 	await _press("New campaign")
+	await _press("Plan my own network")
 	_check(app.desk != null, "Campaign launch")
 	if not app.desk:
 		quit(1)
@@ -66,7 +67,7 @@ func _run() -> void:
 	_click(desk.map.global_position + desk.map.points.plock)
 	_check(side.dispatch.visible and side.selected == "plock", "Map dispatch")
 	await _press("Fronts")
-	for i in 12:
+	for i in 18:
 		await _press("Plan   ")
 		await _press("Schedule daily order")
 		_check(desk.game.orders.size() == i + 1, "Daily route %d" % i)
@@ -74,6 +75,7 @@ func _run() -> void:
 			quit(1)
 			return
 	_check(side.reports.recommend().is_empty(), "Network complete")
+	var opening: Dictionary = desk.game.snapshot()
 	await _press("Intelligence brief")
 	_check(desk.blocked, "Intelligence pauses the clock")
 	app._back()
@@ -82,7 +84,7 @@ func _run() -> void:
 	await _press("Edit")
 	_check(side.dispatch.revision != 0, "Focus daily manifest")
 	await _press("Update daily order")
-	_check(desk.game.orders.size() == 12 and desk.game.shipments.size() == 12, "No duplicate on edit")
+	_check(desk.game.orders.size() == 18 and desk.game.shipments.size() == 18, "No duplicate on edit")
 	await _press("Orders")
 	await _press("In transit")
 	_check(side.reports.section == 1, "Transit list")
@@ -99,7 +101,7 @@ func _run() -> void:
 	_check(Storage.save(desk.game, path), "Overwrite save")
 	desk.advance()
 	app._play(path)
-	_check(app.desk.game.hour == 13 and app.desk.game.orders.size() == 12, "Resume saved game")
+	_check(app.desk.game.hour == 13 and app.desk.game.orders.size() == 18, "Resume saved game")
 	DirAccess.remove_absolute(path)
 	await process_frame
 	app._action("pause")
@@ -109,5 +111,20 @@ func _run() -> void:
 	_check(app.current_dialog == "pause" and app.desk.blocked, "Return to pause")
 	await _press("Resume campaign")
 	_check(not app.desk.blocked, "Resume")
+	app._action("new")
+	await _press("Take command with daily routes")
+	desk = app.desk
+	_check(desk.game.snapshot() == opening, "Both openings schedule identical loads")
+	await _press("Britain")
+	_check(desk.map.expanded and desk.map.points.has("cardiff"), "British feeder view")
+	await _press("Front")
+	_click(desk.map.global_position + desk.map.battles.bubbles.siedlce)
+	await _press("Launch offensive")
+	_check(desk.game.battles.siedlce.attacking, "Offensive starts from battle marker")
+	await _press("Halt offensive")
+	_check(not desk.game.battles.siedlce.attacking and desk.game.battles.siedlce.committed, "Halt retains commitment")
+	app._action("new")
+	await _press("Defend the line")
+	_check(app.desk.game.battles.is_empty() and app.desk.game.data.days == 14, "Classic campaign launch")
 	print("Application checks finished with %d failures" % failures)
 	quit(1 if failures else 0)

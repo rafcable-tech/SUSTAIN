@@ -1,6 +1,6 @@
 {
-  "title": "Operation Long Reach",
-  "days": 14,
+  "title": "Operation Eastward",
+  "days": 42,
   "cargo": {
     "food": {
       "name": "Rations",
@@ -46,23 +46,23 @@
   "modes": {
     "road": {
       "name": "Road",
-      "capacity": 24,
-      "count": 3
+      "capacity": 26,
+      "count": 8
     },
     "rail": {
       "name": "Rail",
-      "capacity": 42,
-      "count": 7
+      "capacity": 46,
+      "count": 15
     },
     "sea": {
       "name": "Sea",
-      "capacity": 42,
-      "count": 3
+      "capacity": 46,
+      "count": 5
     },
     "air": {
       "name": "Air",
-      "capacity": 4,
-      "count": 1
+      "capacity": 6,
+      "count": 2
     }
   },
   "nodes": {
@@ -71,7 +71,7 @@
       "kind": "factory",
       "lon": -4.25,
       "lat": 55.86,
-      "description": "Clyde workshops overhaul armour and assemble stores for the northern line. Rail freight leaves for Hull.",
+      "description": "Clyde workshops overhaul armour. Collect supplies from Aberdeen, Newcastle and Carlisle before shipping by rail to Hull.",
       "stock": {
         "food": 21,
         "ammo": 27,
@@ -83,14 +83,9 @@
         "scout": 3
       },
       "production": {
-        "food": 9,
-        "ammo": 12,
-        "fuel": 10,
-        "troops": 4,
-        "spares": 4,
-        "tank": 1,
-        "ifv": 1,
-        "scout": 1
+        "tank": 2,
+        "ifv": 2,
+        "scout": 2
       }
     },
     "bristol": {
@@ -98,7 +93,7 @@
       "kind": "base",
       "lon": -2.59,
       "lat": 51.45,
-      "description": "Western training and supply base. Send reinforcements to either port or fly priority loads to Wrocław.",
+      "description": "Western vehicle workshops and supply hub. Collect freight from Cardiff, Plymouth and Birmingham for the two southern ports and RAF Brize Norton.",
       "stock": {
         "food": 15,
         "ammo": 15,
@@ -108,11 +103,6 @@
         "ifv": 3
       },
       "production": {
-        "food": 7,
-        "ammo": 7,
-        "fuel": 4,
-        "troops": 3,
-        "spares": 2,
         "ifv": 2
       }
     },
@@ -216,7 +206,7 @@
       "kind": "depot",
       "lon": 18.64,
       "lat": 54.35,
-      "description": "Northern railhead. Supply the cavalry at Suwałki or shift surplus south to Płock.",
+      "description": "Northern railhead. Supply the cavalry on the northern flank or shift surplus south to Płock.",
       "stock": {
         "food": 8,
         "ammo": 8,
@@ -231,7 +221,7 @@
       "kind": "depot",
       "lon": 17.03,
       "lat": 51.11,
-      "description": "Southern railhead and air terminal serving Rzeszów. Can also reinforce the centre.",
+      "description": "Southern railhead serving Lantern. Can also reinforce the centre.",
       "stock": {
         "food": 10,
         "ammo": 10,
@@ -246,7 +236,7 @@
       "kind": "depot",
       "lon": 19.7,
       "lat": 52.55,
-      "description": "Central railhead and air terminal. Feed the armoured group at Siedlce or turn north to Suwałki.",
+      "description": "Central railhead. Feed the armoured group in the centre or turn north to Kestrel.",
       "stock": {
         "food": 6,
         "ammo": 10,
@@ -280,7 +270,49 @@
         "scout": 1
       },
       "unit": "Kestrel • Light cavalry",
-      "symbol": "cavalry"
+      "symbol": "cavalry",
+      "assault": {
+        "ammo": 2,
+        "fuel": 2,
+        "troops": 1
+      },
+      "track": [
+        {
+          "name": "Suwałki",
+          "lon": 22.93,
+          "lat": 54.11
+        },
+        {
+          "name": "Kaunas",
+          "lon": 23.9,
+          "lat": 54.9
+        },
+        {
+          "name": "Vilnius",
+          "lon": 25.28,
+          "lat": 54.69
+        },
+        {
+          "name": "Polotsk",
+          "lon": 28.77,
+          "lat": 55.49
+        },
+        {
+          "name": "Vitebsk",
+          "lon": 30.2,
+          "lat": 55.19
+        },
+        {
+          "name": "Rzhev",
+          "lon": 34.33,
+          "lat": 56.26
+        },
+        {
+          "name": "Tver",
+          "lon": 35.91,
+          "lat": 56.86
+        }
+      ]
     },
     "siedlce": {
       "name": "Siedlce",
@@ -307,7 +339,49 @@
         "ifv": 1
       },
       "unit": "Anvil • Armour",
-      "symbol": "armour"
+      "symbol": "armour",
+      "assault": {
+        "ammo": 3,
+        "fuel": 2,
+        "spares": 1
+      },
+      "track": [
+        {
+          "name": "Siedlce",
+          "lon": 22.29,
+          "lat": 52.17
+        },
+        {
+          "name": "Brest",
+          "lon": 23.68,
+          "lat": 52.09
+        },
+        {
+          "name": "Minsk",
+          "lon": 27.56,
+          "lat": 53.9
+        },
+        {
+          "name": "Orsha",
+          "lon": 30.43,
+          "lat": 54.51
+        },
+        {
+          "name": "Smolensk",
+          "lon": 32.04,
+          "lat": 54.78
+        },
+        {
+          "name": "Vyazma",
+          "lon": 34.3,
+          "lat": 55.21
+        },
+        {
+          "name": "Moscow",
+          "lon": 37.62,
+          "lat": 55.75
+        }
+      ]
     },
     "rzeszow": {
       "name": "Rzeszów",
@@ -332,7 +406,184 @@
         "ifv": 1
       },
       "unit": "Lantern • Infantry",
-      "symbol": "infantry"
+      "symbol": "infantry",
+      "assault": {
+        "ammo": 2,
+        "fuel": 2,
+        "troops": 1
+      },
+      "track": [
+        {
+          "name": "Rzeszów",
+          "lon": 22.0,
+          "lat": 50.04
+        },
+        {
+          "name": "Lviv",
+          "lon": 24.03,
+          "lat": 49.84
+        },
+        {
+          "name": "Rivne",
+          "lon": 26.25,
+          "lat": 50.62
+        },
+        {
+          "name": "Zhytomyr",
+          "lon": 28.66,
+          "lat": 50.25
+        },
+        {
+          "name": "Kyiv",
+          "lon": 30.52,
+          "lat": 50.45
+        },
+        {
+          "name": "Chernihiv",
+          "lon": 31.29,
+          "lat": 51.5
+        },
+        {
+          "name": "Bryansk",
+          "lon": 34.36,
+          "lat": 53.24
+        }
+      ]
+    },
+    "aberdeen": {
+      "name": "Aberdeen",
+      "kind": "factory",
+      "lon": -2.1,
+      "lat": 57.15,
+      "description": "Pack rations and fuel for the two northern groups. Send both to Glasgow.",
+      "stock": {
+        "food": 20,
+        "fuel": 28
+      },
+      "production": {
+        "food": 10,
+        "fuel": 14
+      },
+      "feed": "glasgow",
+      "detail": true
+    },
+    "newcastle": {
+      "name": "Newcastle",
+      "kind": "factory",
+      "lon": -1.61,
+      "lat": 54.98,
+      "description": "Tyneside workshops send munitions and spares to the Clyde.",
+      "stock": {
+        "ammo": 32,
+        "spares": 12
+      },
+      "production": {
+        "ammo": 16,
+        "spares": 6
+      },
+      "feed": "glasgow",
+      "detail": true
+    },
+    "carlisle": {
+      "name": "Carlisle",
+      "kind": "base",
+      "lon": -2.94,
+      "lat": 54.89,
+      "description": "Training companies send newly qualified teams to Glasgow.",
+      "stock": {
+        "troops": 12
+      },
+      "production": {
+        "troops": 6
+      },
+      "feed": "glasgow",
+      "detail": true
+    },
+    "cardiff": {
+      "name": "Cardiff",
+      "kind": "factory",
+      "lon": -3.18,
+      "lat": 51.48,
+      "description": "Bulk fuel for the southern ports and the air bridge. Consolidate at Bristol.",
+      "stock": {
+        "fuel": 22
+      },
+      "production": {
+        "fuel": 11
+      },
+      "feed": "bristol",
+      "detail": true
+    },
+    "plymouth": {
+      "name": "Plymouth",
+      "kind": "base",
+      "lon": -4.14,
+      "lat": 50.37,
+      "description": "Assemble rations and replacement teams for the southern line at Bristol.",
+      "stock": {
+        "food": 20,
+        "troops": 12
+      },
+      "production": {
+        "food": 10,
+        "troops": 6
+      },
+      "feed": "bristol",
+      "detail": true
+    },
+    "birmingham": {
+      "name": "Birmingham",
+      "kind": "factory",
+      "lon": -1.9,
+      "lat": 52.49,
+      "description": "Midlands factories supply munitions and spares to Bristol.",
+      "stock": {
+        "ammo": 26,
+        "spares": 10
+      },
+      "production": {
+        "ammo": 13,
+        "spares": 5
+      },
+      "feed": "bristol",
+      "detail": true
+    },
+    "portsmouth": {
+      "name": "Portsmouth",
+      "kind": "port",
+      "lon": -1.09,
+      "lat": 50.8,
+      "description": "Send a large reserve direct to Gdańsk by sea or reinforce Hamburg. Restock this port from Bristol.",
+      "stock": {
+        "food": 10,
+        "fuel": 17,
+        "ammo": 17,
+        "troops": 8,
+        "spares": 6,
+        "ifv": 2
+      }
+    },
+    "brize": {
+      "name": "RAF Brize Norton",
+      "short_name": "Brize Norton",
+      "kind": "airbase",
+      "lon": -1.58,
+      "lat": 51.75,
+      "description": "Fly urgent loads directly to any battlegroup. A small local reserve replenishes daily. Send extra stores by rail from Bristol.",
+      "stock": {
+        "ammo": 14,
+        "fuel": 14,
+        "troops": 6,
+        "food": 6,
+        "spares": 6
+      },
+      "production": {
+        "ammo": 2,
+        "fuel": 2,
+        "troops": 1,
+        "food": 1,
+        "spares": 1
+      }
     }
   },
   "links": [
@@ -470,6 +721,126 @@
       "mode": "road",
       "hours": 8,
       "alternate": true
+    },
+    {
+      "a": "aberdeen",
+      "b": "glasgow",
+      "mode": "rail",
+      "hours": 6,
+      "manifest": {
+        "food": 10,
+        "fuel": 14
+      }
+    },
+    {
+      "a": "newcastle",
+      "b": "glasgow",
+      "mode": "rail",
+      "hours": 5,
+      "manifest": {
+        "ammo": 16,
+        "spares": 6
+      }
+    },
+    {
+      "a": "carlisle",
+      "b": "glasgow",
+      "mode": "rail",
+      "hours": 3,
+      "manifest": {
+        "troops": 6
+      }
+    },
+    {
+      "a": "cardiff",
+      "b": "bristol",
+      "mode": "rail",
+      "hours": 2,
+      "manifest": {
+        "fuel": 11
+      }
+    },
+    {
+      "a": "plymouth",
+      "b": "bristol",
+      "mode": "rail",
+      "hours": 4,
+      "manifest": {
+        "food": 10,
+        "troops": 6
+      }
+    },
+    {
+      "a": "birmingham",
+      "b": "bristol",
+      "mode": "rail",
+      "hours": 3,
+      "manifest": {
+        "ammo": 13,
+        "spares": 5
+      }
+    },
+    {
+      "a": "bristol",
+      "b": "portsmouth",
+      "mode": "rail",
+      "hours": 4,
+      "manifest": {
+        "ammo": 3,
+        "fuel": 3,
+        "troops": 1,
+        "food": 1,
+        "spares": 1
+      },
+      "alternate": true
+    },
+    {
+      "a": "bristol",
+      "b": "brize",
+      "mode": "rail",
+      "hours": 2,
+      "manifest": {
+        "ammo": 2,
+        "fuel": 2,
+        "troops": 1,
+        "spares": 1
+      },
+      "alternate": true
+    },
+    {
+      "a": "portsmouth",
+      "b": "gdansk",
+      "mode": "sea",
+      "hours": 33,
+      "alternate": true
+    },
+    {
+      "a": "portsmouth",
+      "b": "hamburg",
+      "mode": "sea",
+      "hours": 21,
+      "alternate": true
+    },
+    {
+      "a": "brize",
+      "b": "suwalki",
+      "mode": "air",
+      "hours": 5,
+      "alternate": true
+    },
+    {
+      "a": "brize",
+      "b": "siedlce",
+      "mode": "air",
+      "hours": 5,
+      "alternate": true
+    },
+    {
+      "a": "brize",
+      "b": "rzeszow",
+      "mode": "air",
+      "hours": 5,
+      "alternate": true
     }
   ],
   "events": [
@@ -482,54 +853,189 @@
         "troops": 1,
         "spares": 1
       },
-      "title": "Extended patrols"
+      "title": "Extended patrols",
+      "pressure": 6
     },
     {
-      "day": 5,
+      "day": 6,
       "days": 2,
       "front": "siedlce",
       "extra": {
-        "ammo": 5,
-        "spares": 3,
-        "fuel": 2
+        "ammo": 3,
+        "fuel": 2,
+        "spares": 1
       },
-      "title": "Armoured push"
+      "title": "Armoured counterstroke",
+      "pressure": 9
     },
     {
-      "day": 7,
+      "day": 9,
       "days": 3,
       "front": "rzeszow",
       "extra": {
-        "food": 4,
-        "troops": 3,
-        "ammo": 3,
-        "spares": 1
+        "food": 3,
+        "troops": 2,
+        "ammo": 2
       },
-      "title": "Infantry rotation"
+      "title": "Infantry rotation",
+      "pressure": 6
     },
     {
-      "day": 10,
+      "day": 12,
       "days": 2,
       "front": "suwalki",
       "extra": {
         "scout": 1,
-        "ammo": 4,
-        "fuel": 2,
-        "troops": 2
+        "ammo": 2,
+        "fuel": 1
       },
-      "title": "Cavalry relief"
+      "title": "Cavalry relief",
+      "pressure": 9
     },
     {
-      "day": 12,
+      "day": 15,
       "days": 3,
       "front": "siedlce",
       "extra": {
-        "fuel": 3,
         "ammo": 4,
         "ifv": 1,
         "spares": 1
       },
-      "title": "Final counterattack"
+      "title": "Enemy breakthrough",
+      "pressure": 12
+    },
+    {
+      "day": 18,
+      "days": 2,
+      "front": "rzeszow",
+      "extra": {
+        "fuel": 3,
+        "spares": 2,
+        "ifv": 1
+      },
+      "title": "Workshop backlog",
+      "pressure": 9
+    },
+    {
+      "day": 21,
+      "days": 3,
+      "front": "suwalki",
+      "extra": {
+        "troops": 2,
+        "ammo": 4,
+        "food": 2
+      },
+      "title": "Flank assault",
+      "pressure": 12
+    },
+    {
+      "day": 24,
+      "days": 2,
+      "front": "siedlce",
+      "extra": {
+        "fuel": 4,
+        "spares": 1,
+        "tank": 1
+      },
+      "title": "Armour relief",
+      "pressure": 9
+    },
+    {
+      "day": 27,
+      "days": 3,
+      "front": "rzeszow",
+      "extra": {
+        "food": 2,
+        "troops": 2,
+        "ammo": 4
+      },
+      "title": "Heavy resistance",
+      "pressure": 12
+    },
+    {
+      "day": 30,
+      "days": 3,
+      "front": "suwalki",
+      "extra": {
+        "fuel": 3,
+        "spares": 1,
+        "scout": 1
+      },
+      "title": "Screen under fire",
+      "pressure": 12
+    },
+    {
+      "day": 33,
+      "days": 3,
+      "front": "siedlce",
+      "extra": {
+        "ammo": 5,
+        "spares": 2,
+        "fuel": 3
+      },
+      "title": "Counteroffensive",
+      "pressure": 16
+    },
+    {
+      "day": 36,
+      "days": 2,
+      "front": "rzeszow",
+      "extra": {
+        "ifv": 1,
+        "fuel": 3,
+        "troops": 2
+      },
+      "title": "Southern relief",
+      "pressure": 12
+    },
+    {
+      "day": 38,
+      "days": 2,
+      "front": "suwalki",
+      "extra": {
+        "troops": 2,
+        "ammo": 4,
+        "fuel": 3
+      },
+      "title": "Northern onslaught",
+      "pressure": 16
+    },
+    {
+      "day": 40,
+      "days": 3,
+      "front": "siedlce",
+      "extra": {
+        "ammo": 4,
+        "spares": 2,
+        "fuel": 4
+      },
+      "title": "Last counterattack",
+      "pressure": 16
+    }
+  ],
+  "disruptions": [
+    {
+      "day": 12,
+      "hours": 16,
+      "origin": "hull",
+      "destination": "hamburg",
+      "title": "North Sea storm",
+      "message": "Hull to Hamburg sailings suspended. Send reserves from Portsmouth or use Rotterdam."
+    },
+    {
+      "day": 21,
+      "hours": 14,
+      "origin": "brize",
+      "title": "Low cloud at Brize Norton",
+      "message": "All departures from RAF Brize Norton grounded. Flights from Bristol and Glasgow can still reach forward depots."
+    },
+    {
+      "day": 30,
+      "hours": 20,
+      "origin": "berlin",
+      "destination": "plock",
+      "title": "Rail repairs",
+      "message": "Berlin to Płock rail service suspended. Use the roads from Gdańsk or Wrocław."
     }
   ]
 }
